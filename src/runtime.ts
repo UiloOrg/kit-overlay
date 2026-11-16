@@ -4,8 +4,10 @@ import {
   nextTick,
   onBeforeUnmount,
   shallowRef,
+  toValue,
   watch,
   type Component,
+  type MaybeRefOrGetter,
   type Ref,
 } from 'vue';
 
@@ -267,10 +269,10 @@ export const lockBodyScroll = (): (() => void) => {
 };
 
 /** 浮层打开时锁定页面滚动。 */
-export const useScrollLock = (active: Ref<boolean>): void => {
+export const useScrollLock = (active: MaybeRefOrGetter<boolean>): void => {
   let release: (() => void) | null = null;
   watch(
-    active,
+    () => toValue(active),
     (locked) => {
       if (locked) release = lockBodyScroll();
       else {
