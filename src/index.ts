@@ -1,0 +1,237 @@
+export * from './runtime';
+import { computed, onBeforeUnmount, watch, type ComputedRef, type Ref } from 'vue';
+
+/** 浮层挂载目标：元素、选择器或 null（默认 overlay 容器）。 */
+export type OverlayTarget = HTMLElement | string | null | undefined;
+
+const OVERLAY_ROOT_CLASS = 'uilo-overlay-root';
+const OVERLAY_CONTAINER_CLASS = 'uilo-overlay-container';
+const containers = new Map<string, HTMLElement>();
+const usedContainers = new WeakSet<HTMLElement>();
+let autoRoot: HTMLElement | null = null;
+let defaultTarget: OverlayTarget = null;
+let observer: MutationObserver | null = null;
+let observedRoot: HTMLElement | null = null;
+
+const resolveTarget = (target: OverlayTarget): HTMLElement | null => {
+  if (!target) return null;
+  const element = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
+  return element ?? null;
+};
+
+/** 清理空容器；自动创建的根节点空了也一并移除，用户提供的根保留。 */
+const watchRoot = (node: HTMLElement, auto: boolean): void => {
+  observer?.disconnect();
+  observedRoot = node;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const cleanup = (): void => {
+    timer = null;
+    if (!node.isConnected) return;
+    for (const [kind, container] of containers) {
+      if (!container.isConnected) {
+        containers.delete(kind);
+        continue;
+      }
+      // 只清理曾经挂过内容的容器；刚创建、Teleport 尚未插入的空容器不能删。
+      if (usedContainers.has(container) && container.childElementCount === 0) {
+        container.remove();
+        containers.delete(kind);
+      }
+    }
+    if (auto && node.childElementCount === 0) {
+      node.remove();
+      if (autoRoot === node) autoRoot = null;
+      observer?.disconnect();
+      observer = null;
+      observedRoot = null;
+    }
+  };
+  observer = new MutationObserver(() => {
+    for (const container of containers.values()) {
+      if (container.childElementCount > 0) usedContainers.add(container);
+    }
+    // Teleport 在渲染后异步插入内容，延迟一拍再清理，避免误删刚创建的空容器。
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(cleanup, 0);
+  });
+  observer.observe(node, { childList: true, subtree: true });
+};
+
+/** 解析挂载根：用户配置的元素优先，否则使用 body 下自动创建的 overlay 根节点。 */
+const getRoot = (): HTMLElement => {
+  const configured = resolveTarget(defaultTarget);
+  if (configured) {
+    if (observedRoot !== configured) watchRoot(configured, false);
+    return configured;
+  }
+  if (autoRoot?.isConnected) {
+    if (observedRoot !== autoRoot) watchRoot(autoRoot, true);
+    return autoRoot;
+  }
+  autoRoot = document.createElement('div');
+  autoRoot.className = OVERLAY_ROOT_CLASS;
+  autoRoot.dataset.uiloOverlayRoot = '';
+  document.body.appendChild(autoRoot);
+  watchRoot(autoRoot, true);
+  return autoRoot;
+};
+
+/**
+ * 修改全局默认挂载点：
+ * - 传元素 / 选择器：用户自行把这个元素放进文档流，浮层容器直接挂到它下面；
+ * - 传 null：恢复 body 下的自动根节点（空时自动清理）。
+ */
+export const setDefaultOverlayContainer = (target: OverlayTarget): void => {
+  defaultTarget = target ?? null;
+  const configured = resolveTarget(defaultTarget);
+  if (configured) {
+    for (const container of containers.values()) {
+      if (container.isConnected) configured.appendChild(container);
+    }
+    if (autoRoot?.isConnected) autoRoot.remove();
+    autoRoot = null;
+    watchRoot(configured, false);
+    return;
+  }
+  if (!autoRoot || !autoRoot.isConnected) {
+    autoRoot = document.createElement('div');
+    autoRoot.className = OVERLAY_ROOT_CLASS;
+    autoRoot.dataset.uiloOverlayRoot = '';
+    document.body.appendChild(autoRoot);
+  }
+  for (const container of containers.values()) {
+    if (container.isConnected) autoRoot.appendChild(container);
+  }
+  watchRoot(autoRoot, true);
+};
+
+/** 读取全局默认挂载点。 */
+export const getDefaultOverlayContainer = (): OverlayTarget => defaultTarget;
+
+/**
+ * 解析挂载位置：单次 target 优先，其次全局挂载点下的类型容器。
+ * 自动模式 DOM：`<div class="uilo-overlay-root"><div class="uilo-overlay-container uilo-overlay-container--dialog" data-uilo-overlay="dialog"><div class="u-dialog">…</div></div></div>`。
+ * SSR 下返回 'body'，由 Teleport 自行处理。
+ */
+export const resolveOverlayContainer = (
+  kind: string,
+  target?: OverlayTarget,
+): HTMLElement | string => {
+  if (typeof document === 'undefined') return 'body';
+  const direct = resolveTarget(target);
+  if (direct) return direct;
+  const existing = containers.get(kind);
+  if (existing?.isConnected) return existing;
+  const container = document.createElement('div');
+  container.className = `${OVERLAY_CONTAINER_CLASS} ${OVERLAY_CONTAINER_CLASS}--${kind}`;
+  container.dataset.uiloOverlay = kind;
+  getRoot().appendChild(container);
+  containers.set(kind, container);
+  return container;
+};
+
+/** 获取指定类型的 overlay 容器（懒创建）；SSR 下返回 null。 */
+export const getOverlayContainer = (kind: string, target?: OverlayTarget): HTMLElement | null => {
+  if (typeof document === 'undefined') return null;
+  const container = resolveOverlayContainer(kind, target);
+  return typeof container === 'string' ? null : container;
+};
+
+/** 手动释放指定类型的容器；容器与自动根都为空时一并移除。 */
+export const releaseOverlayContainer = (kind: string): void => {
+  const container = containers.get(kind);
+  if (!container) return;
+  containers.delete(kind);
+  container.remove();
+  if (autoRoot?.isConnected && autoRoot.childElementCount === 0) {
+    autoRoot.remove();
+    autoRoot = null;
+    observer?.disconnect();
+    observer = null;
+    observedRoot = null;
+  }
+};
+
+/** 获取当前挂载根（自动根或用户提供的元素）；SSR 下返回 null。 */
+export const getOverlayRoot = (): HTMLElement | null => {
+  if (typeof document === 'undefined') return null;
+  return getRoot();
+};
+
+/** 浮层放置方向。 */
+export type Placement = 'top' | 'bottom' | 'left' | 'right';
+
+export interface AnchorOptions {
+  /** 与触发元素的间距。 */
+  offset?: number;
+}
+
+/** 计算 Teleport 浮层的 fixed 定位。 */
+export const useAnchorStyle = (
+  trigger: Ref<HTMLElement | null>,
+  placement: Ref<Placement>,
+  options: AnchorOptions = {},
+): ComputedRef<Record<string, string>> => {
+  const offset = options.offset ?? 8;
+  return computed(() => {
+    const el = trigger.value;
+    if (!el) return { position: 'fixed', top: '0px', left: '0px' };
+    const rect = el.getBoundingClientRect();
+    const base = { position: 'fixed', zIndex: 'var(--uilo-z-index-overlay, 2100)' };
+    switch (placement.value) {
+      case 'top':
+        return {
+          ...base,
+          left: `${rect.left}px`,
+          top: `${rect.top - offset}px`,
+          transform: 'translateY(-100%)',
+        };
+      case 'left':
+        return {
+          ...base,
+          left: `${rect.left - offset}px`,
+          top: `${rect.top}px`,
+          transform: 'translateX(-100%)',
+        };
+      case 'right':
+        return { ...base, left: `${rect.right + offset}px`, top: `${rect.top}px` };
+      default:
+        return { ...base, left: `${rect.left}px`, top: `${rect.bottom + offset}px` };
+    }
+  });
+};
+
+export interface DismissOptions {
+  /** 是否启用。 */
+  active: Ref<boolean>;
+  /** 关闭回调。 */
+  onDismiss: () => void;
+  /** 点击这些元素内部不关闭。 */
+  ignore?: Ref<HTMLElement | null>[];
+}
+
+/** 点击外部与 Esc 关闭浮层。 */
+export const useDismiss = ({ active, onDismiss, ignore = [] }: DismissOptions): void => {
+  const canUseDom = (): boolean => typeof window !== 'undefined' && typeof document !== 'undefined';
+  const onPointer = (event: MouseEvent): void => {
+    const target = event.target as Node | null;
+    if (!target) return;
+    if (ignore.some((ref) => ref.value?.contains(target))) return;
+    onDismiss();
+  };
+  const onKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') onDismiss();
+  };
+  const bind = (): void => {
+    if (!canUseDom()) return;
+    document.addEventListener('mousedown', onPointer, true);
+    document.addEventListener('keydown', onKeydown);
+  };
+  const unbind = (): void => {
+    if (!canUseDom()) return;
+    document.removeEventListener('mousedown', onPointer, true);
+    document.removeEventListener('keydown', onKeydown);
+  };
+  watch(active, (open) => (open ? bind() : unbind()), { immediate: true });
+  onBeforeUnmount(unbind);
+};
