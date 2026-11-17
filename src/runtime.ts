@@ -80,6 +80,132 @@ const componentDefaults = (component: Component): Record<string, unknown> => {
   return defaults;
 };
 
+type OverlayEvents = Record<string, (...args: unknown[]) => void>;
+
+const createEventsBuilder =
+  (openKey: string, dischargeEvent: string | null, close: () => void, finishClose: () => void) =>
+  (events?: OverlayEvents): Record<string, unknown> => {
+    const mapped = Object.fromEntries(
+      Object.entries(events ?? {}).map(([key, handler]) => [`on${capitalize(key)}`, handler]),
+    );
+    const userUpdateOpen = events?.['update:open'];
+    const userDischarge = dischargeEvent ? events?.[dischargeEvent] : undefined;
+    const built: Record<string, unknown> = {
+      ...mapped,
+      [`onUpdate:${openKey}`]: (open: boolean) => {
+        userUpdateOpen?.(open);
+        if (!open) close();
+      },
+    };
+    if (dischargeEvent) {
+      built[`on${capitalize(dischargeEvent)}`] = (...args: unknown[]) => {
+        userDischarge?.(...args);
+        finishClose();
+      };
+    }
+    return built;
+  };
+
+const createStateBuilder =
+  (
+    defaults: Record<string, unknown>,
+    baseProps: Record<string, unknown> | undefined,
+    openKey: string,
+    buildEvents: (events?: OverlayEvents) => Record<string, unknown>,
+  ) =>
+  (props: unknown, events?: OverlayEvents): Record<string, unknown> => ({
+    ...defaults,
+    ...baseProps,
+    ...(props as Record<string, unknown> | undefined),
+    ...buildEvents(events),
+    [openKey]: true,
+  });
+
+const mountOverlay = <P extends object>(
+  options: OpenOverlayOptions<P>,
+  state: Ref<Record<string, unknown>>,
+  slots: Ref<Record<string, (...args: unknown[]) => unknown> | undefined>,
+): { host: HTMLElement; app: ReturnType<typeof createApp> } => {
+  const target = resolveOverlayContainer(options.kind ?? 'overlay', options.appendTo);
+  const host = document.createElement('div');
+  (typeof target === 'string' ? document.body : target).appendChild(host);
+  const app = createApp({ render: () => h(options.component, state.value, slots.value) });
+  app.mount(host);
+  return { host, app };
+};
+
+interface OverlayLifecycleOptions {
+  destroyOnClose: boolean;
+  dischargeEvent: string | null;
+  closeTimeout: number;
+  mounted: () => boolean;
+  unmount: () => void;
+  open: (value: boolean) => void;
+}
+
+/**
+ * 浮层生命周期：`show` 置为打开，`close` 触发离场，`finishClose` 收尾，
+ * `destroy` 立即卸载；离场事件与兜底计时都在此收口。
+ */
+const createOverlayLifecycle = (options: OverlayLifecycleOptions) => {
+  let visible = false;
+  let closing = false;
+  let closeTimer: ReturnType<typeof setTimeout> | null = null;
+  let onClose: (() => void) | undefined;
+
+  const clearTimer = (): void => {
+    if (closeTimer) clearTimeout(closeTimer);
+    closeTimer = null;
+  };
+
+  const finishClose = (): void => {
+    if (!closing) return;
+    closing = false;
+    clearTimer();
+    visible = false;
+    if (options.destroyOnClose) options.unmount();
+    const callback = onClose;
+    onClose = undefined;
+    callback?.();
+  };
+
+  const close = (): void => {
+    if (!options.mounted() || !visible || closing) return;
+    closing = true;
+    options.open(false);
+    if (!options.dischargeEvent) {
+      void nextTick(finishClose);
+      return;
+    }
+    closeTimer = setTimeout(finishClose, options.closeTimeout);
+  };
+
+  const show = (): void => {
+    visible = true;
+    closing = false;
+  };
+
+  const destroy = (): void => {
+    clearTimer();
+    visible = false;
+    closing = false;
+    options.unmount();
+  };
+
+  return {
+    close,
+    finishClose,
+    show,
+    destroy,
+    setOnClose: (callback: (() => void) | undefined): void => {
+      onClose = callback;
+    },
+    get visible() {
+      return visible;
+    },
+  };
+};
+
 /**
  * 创建可复用的命令式浮层控制器：
  * 实例只挂载一次，`show` 重置默认值并重新绑事件，`close` 等待离场后按配置销毁。
@@ -89,121 +215,55 @@ export const createOverlay = <P extends object>(
 ): OverlayController<P> => {
   const openKey = options.openKey ?? 'open';
   const dischargeEvent = options.dischargeEvent === undefined ? 'closed' : options.dischargeEvent;
-  const closeTimeout = options.closeTimeout ?? 350;
-  const destroyOnClose = options.destroyOnClose ?? true;
-  const defaults = componentDefaults(options.component);
-
   const state = shallowRef<Record<string, unknown>>({});
   const slots = shallowRef<Record<string, (...args: unknown[]) => unknown> | undefined>(
     options.slots,
   );
   let host: HTMLElement | null = null;
   let app: ReturnType<typeof createApp> | null = null;
-  let visible = false;
-  let closing = false;
-  let closeTimer: ReturnType<typeof setTimeout> | null = null;
-  let onClose: (() => void) | undefined;
-  let userDischarge: ((...args: unknown[]) => void) | undefined;
 
-  const clearTimer = (): void => {
-    if (closeTimer) clearTimeout(closeTimer);
-    closeTimer = null;
-  };
-
-  const destroy = (): void => {
-    clearTimer();
+  const unmount = (): void => {
     app?.unmount();
     app = null;
     host?.remove();
     host = null;
     state.value = {};
-    visible = false;
-    closing = false;
   };
 
-  const finishClose = (): void => {
-    if (!closing) return;
-    closing = false;
-    clearTimer();
-    visible = false;
-    if (destroyOnClose) destroy();
-    const callback = onClose;
-    onClose = undefined;
-    callback?.();
-  };
-
-  const close = (): void => {
-    if (!app || !visible || closing) return;
-    closing = true;
-    state.value = { ...state.value, [openKey]: false };
-    if (!dischargeEvent) {
-      void nextTick(finishClose);
-      return;
-    }
-    closeTimer = setTimeout(finishClose, closeTimeout);
-  };
-
-  const buildEvents = (
-    events: Record<string, (...args: unknown[]) => void> | undefined,
-    closeAfter: boolean,
-  ): Record<string, unknown> => {
-    const mapped = Object.fromEntries(
-      Object.entries(events ?? {}).map(([key, handler]) => [`on${capitalize(key)}`, handler]),
-    );
-    const userUpdateOpen = events?.['update:open'];
-    userDischarge = dischargeEvent ? events?.[dischargeEvent] : undefined;
-    const next: Record<string, unknown> = {
-      ...mapped,
-      [`onUpdate:${openKey}`]: (open: boolean) => {
-        userUpdateOpen?.(open);
-        if (!open && closeAfter) close();
-      },
-    };
-    if (dischargeEvent) {
-      next[`on${capitalize(dischargeEvent)}`] = (...args: unknown[]) => {
-        userDischarge?.(...args);
-        if (closeAfter) finishClose();
-      };
-    }
-    return next;
-  };
-
-  const mount = (show: ShowOverlayOptions<P>): void => {
-    const target = resolveOverlayContainer(options.kind ?? 'overlay', options.appendTo);
-    const parent = typeof target === 'string' ? document.body : target;
-    host = document.createElement('div');
-    parent.appendChild(host);
-    slots.value = show.slots ?? options.slots;
-    state.value = {
-      ...defaults,
-      ...(options.props as Record<string, unknown> | undefined),
-      ...(show.props as Record<string, unknown> | undefined),
-      ...buildEvents(show.events ?? options.events, true),
-      [openKey]: true,
-    };
-    app = createApp({ render: () => h(options.component, state.value, slots.value) });
-    app.mount(host);
-  };
+  const lifecycle = createOverlayLifecycle({
+    destroyOnClose: options.destroyOnClose ?? true,
+    dischargeEvent,
+    closeTimeout: options.closeTimeout ?? 350,
+    mounted: () => Boolean(app),
+    unmount,
+    open: (value) => {
+      state.value = { ...state.value, [openKey]: value };
+    },
+  });
+  const buildEvents = createEventsBuilder(
+    openKey,
+    dischargeEvent,
+    lifecycle.close,
+    lifecycle.finishClose,
+  );
+  const buildState = createStateBuilder(
+    componentDefaults(options.component),
+    options.props as Record<string, unknown> | undefined,
+    openKey,
+    buildEvents,
+  );
 
   const show = (showOptions: ShowOverlayOptions<P> = {}): void => {
     if (typeof document === 'undefined') return;
-    onClose = showOptions.onClose ?? options.onClose;
-    if (!host || !app) {
-      mount(showOptions);
-      visible = true;
-      closing = false;
-      return;
-    }
+    lifecycle.setOnClose(showOptions.onClose ?? options.onClose);
     slots.value = showOptions.slots ?? options.slots;
-    state.value = {
-      ...defaults,
-      ...(options.props as Record<string, unknown> | undefined),
-      ...(showOptions.props as Record<string, unknown> | undefined),
-      ...buildEvents(showOptions.events ?? options.events, true),
-      [openKey]: true,
-    };
-    visible = true;
-    closing = false;
+    state.value = buildState(showOptions.props, showOptions.events ?? options.events);
+    if (!host || !app) {
+      const mounted = mountOverlay(options, state, slots);
+      host = mounted.host;
+      app = mounted.app;
+    }
+    lifecycle.show();
   };
 
   const update = (next: Partial<P>): void => {
@@ -213,13 +273,13 @@ export const createOverlay = <P extends object>(
   return {
     show,
     update,
-    close,
-    destroy,
+    close: lifecycle.close,
+    destroy: lifecycle.destroy,
     get mounted() {
       return Boolean(app);
     },
     get visible() {
-      return visible;
+      return lifecycle.visible;
     },
   };
 };
