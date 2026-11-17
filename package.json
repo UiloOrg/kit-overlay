@@ -20,7 +20,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "ci": "uilo-ci"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
