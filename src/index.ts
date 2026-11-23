@@ -1,7 +1,10 @@
 export * from './runtime';
-import { computed, onBeforeUnmount, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue';
 
-/** 浮层挂载目标：元素、选择器或 null（默认 overlay 容器）。 */
+/**
+ * 浮层挂载目标：元素、选择器或 null（默认 overlay 容器）。
+ * @en Overlay target: element, selector, or null for the default overlay container.
+ */
 export type OverlayTarget = HTMLElement | string | null | undefined;
 
 const OVERLAY_ROOT_CLASS = 'uilo-overlay-root';
@@ -164,6 +167,8 @@ export type Placement = 'top' | 'bottom' | 'left' | 'right';
 export interface AnchorOptions {
   /** 与触发元素的间距。 */
   offset?: number;
+  /** 打开状态版本号；变化时重新计算坐标。 */
+  version?: Ref<number>;
 }
 
 /** 计算 Teleport 浮层的 fixed 定位。 */
@@ -173,11 +178,26 @@ export const useAnchorStyle = (
   options: AnchorOptions = {},
 ): ComputedRef<Record<string, string>> => {
   const offset = options.offset ?? 8;
+  const viewport = ref(0);
+  const bump = (): void => {
+    viewport.value += 1;
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('scroll', bump, true);
+    window.addEventListener('resize', bump);
+  }
+  onBeforeUnmount(() => {
+    if (typeof window === 'undefined') return;
+    window.removeEventListener('scroll', bump, true);
+    window.removeEventListener('resize', bump);
+  });
   return computed(() => {
+    void viewport.value;
+    void options.version?.value;
     const el = trigger.value;
     if (!el) return { position: 'fixed', top: '0px', left: '0px' };
     const rect = el.getBoundingClientRect();
-    const base = { position: 'fixed', zIndex: 'var(--uilo-z-index-overlay, 2100)' };
+    const base = { position: 'fixed', zIndex: 'var(--uilo-z-floating, 2000)' };
     switch (placement.value) {
       case 'top':
         return {
@@ -235,3 +255,5 @@ export const useDismiss = ({ active, onDismiss, ignore = [] }: DismissOptions): 
   watch(active, (open) => (open ? bind() : unbind()), { immediate: true });
   onBeforeUnmount(unbind);
 };
+
+export * from './z-index';

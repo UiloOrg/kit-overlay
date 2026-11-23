@@ -1,6 +1,6 @@
 # @uilo/kit-overlay
 
-浮层定位与关闭行为。
+命令式组件调用与浮层基础能力。
 
 ## 安装
 
@@ -11,9 +11,9 @@ pnpm add @uilo/kit-overlay
 ## 使用
 
 ```ts
-import { openOverlay } from '@uilo/kit-overlay';
+import { openImperative } from '@uilo/kit-overlay';
 
-const handle = openOverlay({ component: Dialog, props: { open: true } });
+const handle = openImperative({ component: Dialog, props: { open: true } });
 handle.close();
 ```
 
@@ -42,12 +42,11 @@ handle.close();
 ## 命令式
 
 ```ts
-import { openOverlay } from '@uilo/kit-overlay';
+import { openImperative } from '@uilo/kit-overlay';
 
-const handle = openOverlay({
+const handle = openImperative({
   component: MyPanel,
-  kind: 'popover',
-  appendTo: '#overlay-root', // 单次挂载点，优先于全局
+  container: '#overlay-root', // 不传时挂到 body
   props: { open: true },
   events: { close: () => handle.close() },
   slots: { default: () => '内容' },
@@ -58,4 +57,29 @@ handle.update({ open: true });
 handle.close();
 ```
 
-`events` 的键不带 `on`；`slots` 原样传给组件。
+`events` 的键不带 `on`；`slots` 原样传给组件。浮层容器可用 `resolveOverlayContainer(kind, target)` 取得后传给 `container`。
+
+## 层级管理
+
+四层：`1000` 页面固定、`2000` 非模态浮层、`3000` 模态（遮罩+面板同层）、`4000` 全局反馈；同层按 1 递增。
+
+```ts
+import { acquireZIndex, releaseZIndex, useZIndex } from '@uilo/kit-overlay';
+
+const z = acquireZIndex('modal'); // 3000、3001…
+releaseZIndex('modal', z);
+
+// 组件内：激活时占用，失活或卸载时释放
+const zIndex = useZIndex(
+  'modal',
+  computed(() => open.value),
+);
+const toastZ = useZIndex(
+  'feedback',
+  computed(() => open.value),
+);
+```
+
+- `acquireZIndex(layer)` / `releaseZIndex(layer, value)`：命令式占用与释放。
+- `useZIndex(layer, active?)`：返回只读 `Ref<number | undefined>`，自动跟随 `active`。
+- 模态的遮罩与面板必须同层：遮罩在实例内 `0`，面板 `1`；后开实例整体 `+1`。

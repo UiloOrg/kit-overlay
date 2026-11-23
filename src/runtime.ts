@@ -11,10 +11,10 @@ import {
   type Ref,
 } from 'vue';
 
-import { resolveOverlayContainer, type OverlayTarget } from './index';
-
-/** 命令式浮层控制句柄。 */
-export interface OverlayHandle<P extends object> {
+/** 命令式组件控制句柄。 */
+export interface ImperativeHandle<P extends object> {
+  /** 挂载根元素。 */
+  readonly root: HTMLElement | null;
   /** 更新组件 props。 */
   update: (props: Partial<P>) => void;
   /** 请求关闭；离场动画结束后按配置销毁。 */
@@ -23,7 +23,10 @@ export interface OverlayHandle<P extends object> {
   destroy: () => void;
 }
 
-export interface OpenOverlayOptions<P extends object> {
+/** 命令式组件挂载容器；默认挂到 body。 */
+export type ImperativeContainer = HTMLElement | string | null | undefined;
+
+export interface OpenImperativeOptions<P extends object> {
   /** 要渲染的组件。 */
   component: Component;
   /** 组件 props。 */
@@ -32,10 +35,8 @@ export interface OpenOverlayOptions<P extends object> {
   events?: Record<string, (...args: unknown[]) => void> | undefined;
   /** 组件插槽。 */
   slots?: Record<string, (...args: unknown[]) => unknown> | undefined;
-  /** 容器类型，决定 `uilo-overlay-container--<kind>`。 */
-  kind?: string;
-  /** 单次挂载点；默认使用全局挂载点。 */
-  appendTo?: OverlayTarget | undefined;
+  /** 挂载容器；默认 body。 */
+  container?: ImperativeContainer;
   /** 关闭动画结束后的回调。 */
   onClose?: (() => void) | undefined;
   /** 离场事件名；`null` 表示不等待动画，直接卸载。默认 `closed`。 */
@@ -48,16 +49,16 @@ export interface OpenOverlayOptions<P extends object> {
   openKey?: string | undefined;
 }
 
-export interface ShowOverlayOptions<P extends object> {
+export interface ShowImperativeOptions<P extends object> {
   props?: Partial<P>;
   events?: Record<string, (...args: unknown[]) => void>;
   slots?: Record<string, (...args: unknown[]) => unknown>;
   onClose?: (() => void) | undefined;
 }
 
-export interface OverlayController<P extends object> extends OverlayHandle<P> {
+export interface ImperativeController<P extends object> extends ImperativeHandle<P> {
   /** 挂载并打开；已挂载时只更新 props 与事件。 */
-  show: (options?: ShowOverlayOptions<P>) => void;
+  show: (options?: ShowImperativeOptions<P>) => void;
   /** 当前是否挂载。 */
   readonly mounted: boolean;
   /** 当前是否打开。 */
@@ -80,11 +81,11 @@ const componentDefaults = (component: Component): Record<string, unknown> => {
   return defaults;
 };
 
-type OverlayEvents = Record<string, (...args: unknown[]) => void>;
+type ImperativeEvents = Record<string, (...args: unknown[]) => void>;
 
 const createEventsBuilder =
   (openKey: string, dischargeEvent: string | null, close: () => void, finishClose: () => void) =>
-  (events?: OverlayEvents): Record<string, unknown> => {
+  (events?: ImperativeEvents): Record<string, unknown> => {
     const mapped = Object.fromEntries(
       Object.entries(events ?? {}).map(([key, handler]) => [`on${capitalize(key)}`, handler]),
     );
@@ -111,9 +112,9 @@ const createStateBuilder =
     defaults: Record<string, unknown>,
     baseProps: Record<string, unknown> | undefined,
     openKey: string,
-    buildEvents: (events?: OverlayEvents) => Record<string, unknown>,
+    buildEvents: (events?: ImperativeEvents) => Record<string, unknown>,
   ) =>
-  (props: unknown, events?: OverlayEvents): Record<string, unknown> => ({
+  (props: unknown, events?: ImperativeEvents): Record<string, unknown> => ({
     ...defaults,
     ...baseProps,
     ...(props as Record<string, unknown> | undefined),
@@ -121,20 +122,23 @@ const createStateBuilder =
     [openKey]: true,
   });
 
-const mountOverlay = <P extends object>(
-  options: OpenOverlayOptions<P>,
+const mountImperative = <P extends object>(
+  options: OpenImperativeOptions<P>,
   state: Ref<Record<string, unknown>>,
   slots: Ref<Record<string, (...args: unknown[]) => unknown> | undefined>,
 ): { host: HTMLElement; app: ReturnType<typeof createApp> } => {
-  const target = resolveOverlayContainer(options.kind ?? 'overlay', options.appendTo);
+  const target =
+    typeof options.container === 'string'
+      ? (document.querySelector<HTMLElement>(options.container) ?? document.body)
+      : (options.container ?? document.body);
   const host = document.createElement('div');
-  (typeof target === 'string' ? document.body : target).appendChild(host);
+  target.appendChild(host);
   const app = createApp({ render: () => h(options.component, state.value, slots.value) });
   app.mount(host);
   return { host, app };
 };
 
-interface OverlayLifecycleOptions {
+interface ImperativeLifecycleOptions {
   destroyOnClose: boolean;
   dischargeEvent: string | null;
   closeTimeout: number;
@@ -147,7 +151,7 @@ interface OverlayLifecycleOptions {
  * 浮层生命周期：`show` 置为打开，`close` 触发离场，`finishClose` 收尾，
  * `destroy` 立即卸载；离场事件与兜底计时都在此收口。
  */
-const createOverlayLifecycle = (options: OverlayLifecycleOptions) => {
+const createImperativeLifecycle = (options: ImperativeLifecycleOptions) => {
   let visible = false;
   let closing = false;
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -210,9 +214,9 @@ const createOverlayLifecycle = (options: OverlayLifecycleOptions) => {
  * 创建可复用的命令式浮层控制器：
  * 实例只挂载一次，`show` 重置默认值并重新绑事件，`close` 等待离场后按配置销毁。
  */
-export const createOverlay = <P extends object>(
-  options: OpenOverlayOptions<P>,
-): OverlayController<P> => {
+export const createImperative = <P extends object>(
+  options: OpenImperativeOptions<P>,
+): ImperativeController<P> => {
   const openKey = options.openKey ?? 'open';
   const dischargeEvent = options.dischargeEvent === undefined ? 'closed' : options.dischargeEvent;
   const state = shallowRef<Record<string, unknown>>({});
@@ -230,7 +234,7 @@ export const createOverlay = <P extends object>(
     state.value = {};
   };
 
-  const lifecycle = createOverlayLifecycle({
+  const lifecycle = createImperativeLifecycle({
     destroyOnClose: options.destroyOnClose ?? true,
     dischargeEvent,
     closeTimeout: options.closeTimeout ?? 350,
@@ -253,13 +257,13 @@ export const createOverlay = <P extends object>(
     buildEvents,
   );
 
-  const show = (showOptions: ShowOverlayOptions<P> = {}): void => {
+  const show = (showOptions: ShowImperativeOptions<P> = {}): void => {
     if (typeof document === 'undefined') return;
     lifecycle.setOnClose(showOptions.onClose ?? options.onClose);
     slots.value = showOptions.slots ?? options.slots;
     state.value = buildState(showOptions.props, showOptions.events ?? options.events);
     if (!host || !app) {
-      const mounted = mountOverlay(options, state, slots);
+      const mounted = mountImperative(options, state, slots);
       host = mounted.host;
       app = mounted.app;
     }
@@ -275,6 +279,9 @@ export const createOverlay = <P extends object>(
     update,
     close: lifecycle.close,
     destroy: lifecycle.destroy,
+    get root() {
+      return host;
+    },
     get mounted() {
       return Boolean(app);
     },
@@ -285,16 +292,26 @@ export const createOverlay = <P extends object>(
 };
 
 /**
- * 命令式打开浮层，挂到 `uilo-overlay-container--<kind>` 或单次 `appendTo`。
- * 组件请求关闭后等待 `closed` 离场事件（默认兜底 350ms）再卸载。
+ * 命令式打开任意组件，默认挂到 body；组件请求关闭后等待 `closed` 离场事件
+ * （默认兜底 350ms）再卸载。浮层容器由调用方通过 `container` 指定。
  */
-export const openOverlay = <P extends object>(options: OpenOverlayOptions<P>): OverlayHandle<P> => {
+export const openImperative = <P extends object>(
+  options: OpenImperativeOptions<P>,
+): ImperativeHandle<P> => {
   if (typeof document === 'undefined') {
-    return { update: () => undefined, close: () => undefined, destroy: () => undefined };
+    return {
+      root: null,
+      update: () => undefined,
+      close: () => undefined,
+      destroy: () => undefined,
+    };
   }
-  const controller = createOverlay(options);
+  const controller = createImperative(options);
   controller.show({ onClose: options.onClose });
   return {
+    get root() {
+      return controller.root;
+    },
     update: controller.update,
     close: controller.close,
     destroy: controller.destroy,
@@ -302,15 +319,26 @@ export const openOverlay = <P extends object>(options: OpenOverlayOptions<P>): O
 };
 
 let scrollLockCount = 0;
-let scrollSnapshot: { overflow: string; paddingRight: string } | null = null;
+let scrollSnapshot: {
+  htmlOverflow: string;
+  bodyOverflow: string;
+  paddingRight: string;
+} | null = null;
 
-/** 锁定 body 滚动；返回释放函数，支持嵌套浮层计数。 */
+/** 锁定页面滚动；返回释放函数，支持嵌套浮层计数。 */
 export const lockBodyScroll = (): (() => void) => {
   if (typeof document === 'undefined') return () => undefined;
   if (scrollLockCount === 0) {
+    const html = document.documentElement;
     const body = document.body;
-    scrollSnapshot = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
-    const gap = window.innerWidth - document.documentElement.clientWidth;
+    scrollSnapshot = {
+      htmlOverflow: html.style.overflow,
+      bodyOverflow: body.style.overflow,
+      paddingRight: body.style.paddingRight,
+    };
+    const gap = window.innerWidth - html.clientWidth;
+    // 文档站等场景滚动发生在 html 上，必须同时锁定 documentElement。
+    html.style.overflow = 'hidden';
     body.style.overflow = 'hidden';
     if (gap > 0) body.style.paddingRight = `${gap}px`;
   }
@@ -321,7 +349,8 @@ export const lockBodyScroll = (): (() => void) => {
     released = true;
     scrollLockCount = Math.max(0, scrollLockCount - 1);
     if (scrollLockCount === 0 && scrollSnapshot) {
-      document.body.style.overflow = scrollSnapshot.overflow;
+      document.documentElement.style.overflow = scrollSnapshot.htmlOverflow;
+      document.body.style.overflow = scrollSnapshot.bodyOverflow;
       document.body.style.paddingRight = scrollSnapshot.paddingRight;
       scrollSnapshot = null;
     }

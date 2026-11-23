@@ -1,7 +1,7 @@
 {
   "name": "@uilo/kit-overlay",
   "version": "0.1.1",
-  "description": "Uilo 浮层定位与关闭行为",
+  "description": "Uilo 命令式组件调用与浮层基础能力",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -52,5 +52,15 @@
   "publishConfig": {
     "registry": "http://localhost:4873",
     "access": "restricted"
+  },
+  "uilo": {
+    "titles": {
+      "zh-CN": "浮层基座",
+      "en-US": "Overlay base"
+    }
+  },
+  "dependencies": {
+    "@uilo/kit-tokens": "^0.1.1",
+    "@uilo/kit-style": "^0.1.0"
   }
 }

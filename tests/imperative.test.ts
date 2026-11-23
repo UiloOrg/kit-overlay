@@ -1,7 +1,7 @@
 import { defineComponent, h, nextTick } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createOverlay, openOverlay, type OverlayHandle } from '../src';
+import { createImperative, openImperative, type ImperativeHandle } from '../src';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -30,7 +30,7 @@ const Stub = defineComponent({
   },
 });
 
-let handle: OverlayHandle<{ label: string }> | null = null;
+let handle: ImperativeHandle<{ label: string }> | null = null;
 
 afterEach(() => {
   handle?.destroy();
@@ -38,15 +38,15 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('openOverlay', () => {
+describe('openImperative', () => {
   it('挂载组件、更新 props 并在关闭后卸载', async () => {
     const target = document.createElement('div');
     document.body.appendChild(target);
 
-    handle = openOverlay({
+    handle = openImperative({
       component: Stub,
       props: { label: '一' },
-      appendTo: target,
+      container: target,
       closeTimeout: 0,
     });
     await nextTick();
@@ -64,7 +64,7 @@ describe('openOverlay', () => {
   it('组件关闭触发离场事件后卸载，且不递归调用用户处理器', async () => {
     const onUpdateOpen = vi.fn();
     const onClosed = vi.fn();
-    handle = openOverlay({
+    handle = openImperative({
       component: Stub,
       events: { 'update:open': onUpdateOpen, closed: onClosed },
       closeTimeout: 0,
@@ -88,7 +88,7 @@ describe('openOverlay', () => {
           h('button', { class: 'stub-close', onClick: () => emit('update:open', false) }, 'close');
       },
     });
-    handle = openOverlay({ component: StubWithoutClosed, closeTimeout: 0 });
+    handle = openImperative({ component: StubWithoutClosed, closeTimeout: 0 });
     await nextTick();
     (document.querySelector('.stub-close') as HTMLButtonElement).click();
     await flush();
@@ -96,17 +96,17 @@ describe('openOverlay', () => {
   });
 
   it('销毁后重复 close 不报错', () => {
-    handle = openOverlay({ component: Stub });
+    handle = openImperative({ component: Stub });
     handle.destroy();
     expect(() => handle?.close()).not.toThrow();
   });
 });
 
-describe('createOverlay 控制器', () => {
+describe('createImperative 控制器', () => {
   it('复用实例并在每次 show 时重置 props 与事件', async () => {
     const first = vi.fn();
     const second = vi.fn();
-    const controller = createOverlay({
+    const controller = createImperative({
       component: Stub,
       destroyOnClose: false,
       closeTimeout: 0,
@@ -148,6 +148,24 @@ describe('lockBodyScroll', () => {
 });
 
 describe('useScrollLock', () => {
+  it('同时锁定 html，遮罩打开时页面不能滚动', async () => {
+    const { useScrollLock } = await import('../src');
+    const { effectScope, nextTick, ref } = await import('vue');
+    const spacer = document.createElement('div');
+    spacer.style.height = '3000px';
+    document.body.append(spacer);
+    window.scrollTo(0, 0);
+    const active = ref(true);
+    const scope = effectScope();
+    scope.run(() => useScrollLock(active));
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    active.value = false;
+    await nextTick();
+    expect(document.documentElement.style.overflow).toBe('');
+    scope.stop();
+    spacer.remove();
+  });
+
   it('跟随 active ref 加锁与释放', async () => {
     const { useScrollLock } = await import('../src');
     const { effectScope, nextTick, ref } = await import('vue');

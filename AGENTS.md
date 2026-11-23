@@ -4,7 +4,7 @@
 
 ## 差异
 
-- 定位：浮层基础能力：容器管理、createOverlay、滚动锁、anchor、dismiss；平台无关，不包含业务 UI 组件。
+- 定位：命令式组件调用与浮层基础：通用挂载、四层 z-index 管理、容器管理、滚动锁、anchor、dismiss；平台无关，不包含业务 UI 组件。
 - 命令：`pnpm install`、`pnpm build`、`pnpm test`、`pnpm typecheck`、`pnpm lint`、`pnpm ci`。
 
 ## 强制读取

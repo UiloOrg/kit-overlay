@@ -11,9 +11,9 @@ pnpm add @uilo/kit-overlay
 ## Usage
 
 ```ts
-import { openOverlay } from '@uilo/kit-overlay';
+import { openImperative } from '@uilo/kit-overlay';
 
-const handle = openOverlay({ component: Dialog, props: { open: true } });
+const handle = openImperative({ component: Dialog, props: { open: true } });
 handle.close();
 ```
 
@@ -33,3 +33,27 @@ Containers are created under `document.body` per kind and reused:
 - `setDefaultOverlayContainer(target)` changes the global default mount point; `null` restores it.
 - `resolveOverlayContainer(kind, target?)` sets the mount point for one call, taking precedence over the global default.
 - `getOverlayContainer(kind, target?)` returns the container element (`null` during SSR).
+
+## Z-index management
+
+Four layers: `1000` page chrome, `2000` non-modal floating, `3000` modal (mask and panel in the same layer), `4000` global feedback. Values increment by 1 within a layer.
+
+```ts
+import { acquireZIndex, releaseZIndex, useZIndex } from '@uilo/kit-overlay';
+
+const z = acquireZIndex('modal'); // 3000, 3001...
+releaseZIndex('modal', z);
+
+const zIndex = useZIndex(
+  'modal',
+  computed(() => open.value),
+);
+const toastZ = useZIndex(
+  'feedback',
+  computed(() => open.value),
+);
+```
+
+- `acquireZIndex(layer)` / `releaseZIndex(layer, value)`: manual acquire and release.
+- `useZIndex(layer, active?)`: readonly `Ref<number | undefined>` that follows `active`.
+- Mask and panel stay in the same modal layer; the mask is `0` inside the instance and the panel is `1`.
