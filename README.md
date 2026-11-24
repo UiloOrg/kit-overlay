@@ -1,5 +1,7 @@
 # @uilo/kit-overlay
 
+简体中文 | [English](https://github.com/UiloOrg/kit-overlay/blob/main/README.en.md)
+
 命令式组件调用与浮层基础能力。
 
 ## 安装

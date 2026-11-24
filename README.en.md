@@ -1,5 +1,7 @@
 # @uilo/kit-overlay
 
+[简体中文](https://github.com/UiloOrg/kit-overlay/blob/main/README.md) | English
+
 Overlay positioning and close behavior.
 
 ## Install
