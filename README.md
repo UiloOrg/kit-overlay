@@ -1,16 +1,16 @@
 # @uilo/kit-overlay
 
-简体中文 | [English](https://github.com/UiloOrg/kit-overlay/blob/main/README.en.md)
+English | [简体中文](https://github.com/UiloOrg/kit-overlay/blob/main/README.zh-CN.md)
 
-命令式组件调用与浮层基础能力。
+Overlay positioning and close behavior.
 
-## 安装
+## Install
 
 ```bash
 pnpm add @uilo/kit-overlay
 ```
 
-## 使用
+## Usage
 
 ```ts
 import { openImperative } from '@uilo/kit-overlay';
@@ -19,9 +19,9 @@ const handle = openImperative({ component: Dialog, props: { open: true } });
 handle.close();
 ```
 
-## 容器
+## Containers
 
-默认在 `document.body` 下按类型创建容器，同类复用：
+Containers are created under `document.body` per kind and reused:
 
 ```html
 <div class="uilo-overlay-root" data-uilo-overlay-root>
@@ -31,47 +31,21 @@ handle.close();
 </div>
 ```
 
-- 浮层全部关闭后，空容器与根节点自动移除。
-- `setDefaultOverlayContainer(target)`：修改全局默认挂载位置；`null` 恢复默认。
-- `resolveOverlayContainer(kind, target?)`：单次指定挂载位置，优先于全局默认。
-- `getOverlayContainer(kind, target?)`：直接取容器元素（SSR 返回 `null`）。
+- Empty containers and the root node are removed after all overlays close.
+- `setDefaultOverlayContainer(target)` changes the global default mount point; `null` restores it.
+- `resolveOverlayContainer(kind, target?)` sets the mount point for one call, taking precedence over the global default.
+- `getOverlayContainer(kind, target?)` returns the container element (`null` during SSR).
 
-## 行为
+## Z-index management
 
-- `useAnchorStyle(trigger, placement)`：按触发元素计算 fixed 定位。
-- `useDismiss({ active, onDismiss, ignore })`：点击外部与 Esc 关闭，SSR 安全。
-
-## 命令式
-
-```ts
-import { openImperative } from '@uilo/kit-overlay';
-
-const handle = openImperative({
-  component: MyPanel,
-  container: '#overlay-root', // 不传时挂到 body
-  props: { open: true },
-  events: { close: () => handle.close() },
-  slots: { default: () => '内容' },
-  onClose: () => {},
-});
-
-handle.update({ open: true });
-handle.close();
-```
-
-`events` 的键不带 `on`；`slots` 原样传给组件。浮层容器可用 `resolveOverlayContainer(kind, target)` 取得后传给 `container`。
-
-## 层级管理
-
-四层：`1000` 页面固定、`2000` 非模态浮层、`3000` 模态（遮罩+面板同层）、`4000` 全局反馈；同层按 1 递增。
+Four layers: `1000` page chrome, `2000` non-modal floating, `3000` modal (mask and panel in the same layer), `4000` global feedback. Values increment by 1 within a layer.
 
 ```ts
 import { acquireZIndex, releaseZIndex, useZIndex } from '@uilo/kit-overlay';
 
-const z = acquireZIndex('modal'); // 3000、3001…
+const z = acquireZIndex('modal'); // 3000, 3001...
 releaseZIndex('modal', z);
 
-// 组件内：激活时占用，失活或卸载时释放
 const zIndex = useZIndex(
   'modal',
   computed(() => open.value),
@@ -82,6 +56,6 @@ const toastZ = useZIndex(
 );
 ```
 
-- `acquireZIndex(layer)` / `releaseZIndex(layer, value)`：命令式占用与释放。
-- `useZIndex(layer, active?)`：返回只读 `Ref<number | undefined>`，自动跟随 `active`。
-- 模态的遮罩与面板必须同层：遮罩在实例内 `0`，面板 `1`；后开实例整体 `+1`。
+- `acquireZIndex(layer)` / `releaseZIndex(layer, value)`: manual acquire and release.
+- `useZIndex(layer, active?)`: readonly `Ref<number | undefined>` that follows `active`.
+- Mask and panel stay in the same modal layer; the mask is `0` inside the instance and the panel is `1`.
