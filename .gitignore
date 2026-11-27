@@ -3,3 +3,6 @@ dist/
 coverage/
 .turbo/
 *.log
+
+# 规则索引产物（本地生成）
+/AGENTS.md
