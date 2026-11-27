@@ -4,6 +4,8 @@ English | [简体中文](https://github.com/UiloOrg/kit-overlay/blob/main/README
 
 Overlay positioning and close behavior.
 
+- Documentation: [uilo.dev/components/kit-overlay](https://uilo.dev/components/kit-overlay)
+
 ## Install
 
 ```bash

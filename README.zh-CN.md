@@ -4,6 +4,8 @@
 
 命令式组件调用与浮层基础能力。
 
+- 文档：[uilo.dev/zh-CN/components/kit-overlay](https://uilo.dev/zh-CN/components/kit-overlay)
+
 ## 安装
 
 ```bash
