@@ -202,9 +202,109 @@ export interface AnchorOptions {
   version?: Ref<number>;
   /** 浮层尺寸；用于视口边缘翻转与偏移。 */
   panelSize?: Ref<{ width: number; height: number }>;
+  /** 是否允许触底后自动翻转，默认 true。 */
+  adaptive?: MaybeRefOrGetter<boolean>;
   /** 与视口边缘的最小间距。 */
   viewportPadding?: number;
 }
+
+const clampValue = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), Math.max(min, max));
+
+const anchorBase = (): Record<string, string> => ({
+  position: 'fixed',
+  zIndex: 'var(--uilo-z-floating, 2000)',
+});
+
+const fallbackAnchorStyle = (
+  placement: Placement,
+  rect: DOMRect,
+  offset: number,
+): Record<string, string> => {
+  const base = anchorBase();
+  if (placement === 'top') {
+    return {
+      ...base,
+      left: `${rect.left}px`,
+      top: `${rect.top - offset}px`,
+      transform: 'translateY(-100%)',
+    };
+  }
+  if (placement === 'left') {
+    return {
+      ...base,
+      left: `${rect.left - offset}px`,
+      top: `${rect.top}px`,
+      transform: 'translateX(-100%)',
+    };
+  }
+  if (placement === 'right') {
+    return { ...base, left: `${rect.right + offset}px`, top: `${rect.top}px` };
+  }
+  return { ...base, left: `${rect.left}px`, top: `${rect.bottom + offset}px` };
+};
+
+interface AnchorLayout {
+  rect: DOMRect;
+  width: number;
+  height: number;
+  offset: number;
+  padding: number;
+  viewportWidth: number;
+  viewportHeight: number;
+}
+
+const flipVertical = (side: Placement, layout: AnchorLayout): Placement => {
+  const { rect, height, offset, padding, viewportHeight } = layout;
+  if (side === 'bottom' && rect.bottom + offset + height > viewportHeight - padding) {
+    return rect.top - offset - height >= padding ? 'top' : side;
+  }
+  if (side === 'top' && rect.top - offset - height < padding) {
+    return rect.bottom + offset + height <= viewportHeight - padding ? 'bottom' : side;
+  }
+  return side;
+};
+
+const flipHorizontal = (side: Placement, layout: AnchorLayout): Placement => {
+  const { rect, width, offset, padding, viewportWidth } = layout;
+  if (side === 'right' && rect.right + offset + width > viewportWidth - padding) {
+    return rect.left - offset - width >= padding ? 'left' : side;
+  }
+  if (side === 'left' && rect.left - offset - width < padding) {
+    return rect.right + offset + width <= viewportWidth - padding ? 'right' : side;
+  }
+  return side;
+};
+
+const flipPlacement = (side: Placement, layout: AnchorLayout): Placement =>
+  side === 'top' || side === 'bottom' ? flipVertical(side, layout) : flipHorizontal(side, layout);
+
+const verticalStyle = (side: Placement, layout: AnchorLayout): Record<string, string> => {
+  const { rect, width, height, offset, padding, viewportWidth, viewportHeight } = layout;
+  const base = anchorBase();
+  const left = width ? clampValue(rect.left, padding, viewportWidth - width - padding) : rect.left;
+  if (side === 'top') {
+    const top = clampValue(rect.top - offset, padding + height, viewportHeight - padding);
+    return { ...base, left: `${left}px`, top: `${top}px`, transform: 'translateY(-100%)' };
+  }
+  const top = clampValue(rect.bottom + offset, padding, viewportHeight - height - padding);
+  return { ...base, left: `${left}px`, top: `${top}px` };
+};
+
+const horizontalStyle = (side: Placement, layout: AnchorLayout): Record<string, string> => {
+  const { rect, width, height, offset, padding, viewportWidth, viewportHeight } = layout;
+  const base = anchorBase();
+  const top = height ? clampValue(rect.top, padding, viewportHeight - height - padding) : rect.top;
+  if (side === 'left') {
+    const left = clampValue(rect.left - offset, padding + width, viewportWidth - padding);
+    return { ...base, left: `${left}px`, top: `${top}px`, transform: 'translateX(-100%)' };
+  }
+  const left = clampValue(rect.right + offset, padding, viewportWidth - width - padding);
+  return { ...base, left: `${left}px`, top: `${top}px` };
+};
+
+const anchoredStyle = (side: Placement, layout: AnchorLayout): Record<string, string> =>
+  side === 'top' || side === 'bottom' ? verticalStyle(side, layout) : horizontalStyle(side, layout);
 
 /** 计算 Teleport 浮层的 fixed 定位。 */
 export const useAnchorStyle = (
@@ -233,76 +333,21 @@ export const useAnchorStyle = (
     const el = trigger.value;
     if (!el) return { position: 'fixed', top: '0px', left: '0px' };
     const rect = el.getBoundingClientRect();
-    const base = { position: 'fixed', zIndex: 'var(--uilo-z-floating, 2000)' };
     const size = options.panelSize?.value;
     const width = size?.width ?? 0;
     const height = size?.height ?? 0;
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const clamp = (value: number, min: number, max: number): number =>
-      Math.min(Math.max(value, min), Math.max(min, max));
-    if (!width || !height) {
-      switch (placement.value) {
-        case 'top':
-          return {
-            ...base,
-            left: `${rect.left}px`,
-            top: `${rect.top - offset}px`,
-            transform: 'translateY(-100%)',
-          };
-        case 'left':
-          return {
-            ...base,
-            left: `${rect.left - offset}px`,
-            top: `${rect.top}px`,
-            transform: 'translateX(-100%)',
-          };
-        case 'right':
-          return { ...base, left: `${rect.right + offset}px`, top: `${rect.top}px` };
-        default:
-          return { ...base, left: `${rect.left}px`, top: `${rect.bottom + offset}px` };
-      }
-    }
-    let side: Placement = placement.value;
-    if (width && height) {
-      if (
-        (side === 'bottom' && rect.bottom + offset + height > viewportHeight - padding) &&
-        rect.top - offset - height >= padding
-      ) {
-        side = 'top';
-      } else if (
-        (side === 'top' && rect.top - offset - height < padding) &&
-        rect.bottom + offset + height <= viewportHeight - padding
-      ) {
-        side = 'bottom';
-      } else if (
-        (side === 'right' && rect.right + offset + width > viewportWidth - padding) &&
-        rect.left - offset - width >= padding
-      ) {
-        side = 'left';
-      } else if (
-        (side === 'left' && rect.left - offset - width < padding) &&
-        rect.right + offset + width <= viewportWidth - padding
-      ) {
-        side = 'right';
-      }
-    }
-    if (side === 'top' || side === 'bottom') {
-      const left = width ? clamp(rect.left, padding, viewportWidth - width - padding) : rect.left;
-      if (side === 'top') {
-        const top = clamp(rect.top - offset, padding + height, viewportHeight - padding);
-        return { ...base, left: `${left}px`, top: `${top}px`, transform: 'translateY(-100%)' };
-      }
-      const top = clamp(rect.bottom + offset, padding, viewportHeight - height - padding);
-      return { ...base, left: `${left}px`, top: `${top}px` };
-    }
-    const top = height ? clamp(rect.top, padding, viewportHeight - height - padding) : rect.top;
-    if (side === 'left') {
-      const left = clamp(rect.left - offset, padding + width, viewportWidth - padding);
-      return { ...base, left: `${left}px`, top: `${top}px`, transform: 'translateX(-100%)' };
-    }
-    const left = clamp(rect.right + offset, padding, viewportWidth - width - padding);
-    return { ...base, left: `${left}px`, top: `${top}px` };
+    const adaptive = options.adaptive === undefined ? true : toValue(options.adaptive);
+    if (!width || !height || !adaptive) return fallbackAnchorStyle(placement.value, rect, offset);
+    const layout = {
+      rect,
+      width,
+      height,
+      offset,
+      padding,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    };
+    return anchoredStyle(flipPlacement(placement.value, layout), layout);
   });
 };
 

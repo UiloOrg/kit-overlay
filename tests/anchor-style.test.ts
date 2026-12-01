@@ -74,3 +74,37 @@ describe('useAnchorStyle', () => {
     expect(panel.style.top).toBe('328px');
   });
 });
+
+describe('useAnchorStyle adaptive', () => {
+  const AdaptiveHost = defineComponent({
+    setup() {
+      const triggerEl = ref<HTMLElement | null>(null);
+      const placement = ref<'bottom'>('bottom');
+      const panelSize = ref({ width: 160, height: 120 });
+      const adaptive = ref(false);
+      const style = useAnchorStyle(triggerEl, placement, { panelSize, adaptive });
+      return () =>
+        h('div', [
+          h('button', {
+            ref: triggerEl,
+            class: 'adaptive-trigger',
+            style: {
+              position: 'absolute',
+              left: '30px',
+              top: '700px',
+              width: '80px',
+              height: '20px',
+            },
+          }),
+          h('div', { class: 'adaptive-panel', style: style.value }),
+        ]);
+    },
+  });
+
+  it('adaptive=false 时保持指定方向，不自动翻转', async () => {
+    wrapper = mount(AdaptiveHost, { attachTo: document.body });
+    await nextTick();
+    const panel = wrapper.find('.adaptive-panel').element as HTMLElement;
+    expect(panel.style.transform).toBe('');
+  });
+});
