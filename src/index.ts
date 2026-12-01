@@ -200,6 +200,10 @@ export interface AnchorOptions {
   offset?: number;
   /** 打开状态版本号；变化时重新计算坐标。 */
   version?: Ref<number>;
+  /** 浮层尺寸；用于视口边缘翻转与偏移。 */
+  panelSize?: Ref<{ width: number; height: number }>;
+  /** 与视口边缘的最小间距。 */
+  viewportPadding?: number;
 }
 
 /** 计算 Teleport 浮层的 fixed 定位。 */
@@ -209,6 +213,7 @@ export const useAnchorStyle = (
   options: AnchorOptions = {},
 ): ComputedRef<Record<string, string>> => {
   const offset = options.offset ?? 8;
+  const padding = options.viewportPadding ?? 8;
   const viewport = ref(0);
   const bump = (): void => {
     viewport.value += 1;
@@ -229,26 +234,75 @@ export const useAnchorStyle = (
     if (!el) return { position: 'fixed', top: '0px', left: '0px' };
     const rect = el.getBoundingClientRect();
     const base = { position: 'fixed', zIndex: 'var(--uilo-z-floating, 2000)' };
-    switch (placement.value) {
-      case 'top':
-        return {
-          ...base,
-          left: `${rect.left}px`,
-          top: `${rect.top - offset}px`,
-          transform: 'translateY(-100%)',
-        };
-      case 'left':
-        return {
-          ...base,
-          left: `${rect.left - offset}px`,
-          top: `${rect.top}px`,
-          transform: 'translateX(-100%)',
-        };
-      case 'right':
-        return { ...base, left: `${rect.right + offset}px`, top: `${rect.top}px` };
-      default:
-        return { ...base, left: `${rect.left}px`, top: `${rect.bottom + offset}px` };
+    const size = options.panelSize?.value;
+    const width = size?.width ?? 0;
+    const height = size?.height ?? 0;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const clamp = (value: number, min: number, max: number): number =>
+      Math.min(Math.max(value, min), Math.max(min, max));
+    if (!width || !height) {
+      switch (placement.value) {
+        case 'top':
+          return {
+            ...base,
+            left: `${rect.left}px`,
+            top: `${rect.top - offset}px`,
+            transform: 'translateY(-100%)',
+          };
+        case 'left':
+          return {
+            ...base,
+            left: `${rect.left - offset}px`,
+            top: `${rect.top}px`,
+            transform: 'translateX(-100%)',
+          };
+        case 'right':
+          return { ...base, left: `${rect.right + offset}px`, top: `${rect.top}px` };
+        default:
+          return { ...base, left: `${rect.left}px`, top: `${rect.bottom + offset}px` };
+      }
     }
+    let side: Placement = placement.value;
+    if (width && height) {
+      if (
+        (side === 'bottom' && rect.bottom + offset + height > viewportHeight - padding) &&
+        rect.top - offset - height >= padding
+      ) {
+        side = 'top';
+      } else if (
+        (side === 'top' && rect.top - offset - height < padding) &&
+        rect.bottom + offset + height <= viewportHeight - padding
+      ) {
+        side = 'bottom';
+      } else if (
+        (side === 'right' && rect.right + offset + width > viewportWidth - padding) &&
+        rect.left - offset - width >= padding
+      ) {
+        side = 'left';
+      } else if (
+        (side === 'left' && rect.left - offset - width < padding) &&
+        rect.right + offset + width <= viewportWidth - padding
+      ) {
+        side = 'right';
+      }
+    }
+    if (side === 'top' || side === 'bottom') {
+      const left = width ? clamp(rect.left, padding, viewportWidth - width - padding) : rect.left;
+      if (side === 'top') {
+        const top = clamp(rect.top - offset, padding + height, viewportHeight - padding);
+        return { ...base, left: `${left}px`, top: `${top}px`, transform: 'translateY(-100%)' };
+      }
+      const top = clamp(rect.bottom + offset, padding, viewportHeight - height - padding);
+      return { ...base, left: `${left}px`, top: `${top}px` };
+    }
+    const top = height ? clamp(rect.top, padding, viewportHeight - height - padding) : rect.top;
+    if (side === 'left') {
+      const left = clamp(rect.left - offset, padding + width, viewportWidth - padding);
+      return { ...base, left: `${left}px`, top: `${top}px`, transform: 'translateX(-100%)' };
+    }
+    const left = clamp(rect.right + offset, padding, viewportWidth - width - padding);
+    return { ...base, left: `${left}px`, top: `${top}px` };
   });
 };
 
