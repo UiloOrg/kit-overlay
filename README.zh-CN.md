@@ -33,9 +33,11 @@ handle.close();
 </div>
 ```
 
-- 浮层全部关闭后，空容器与根节点自动移除。
+- 浮层全部关闭后，空容器与根节点自动移除；再次打开时重新创建并挂载。
+- `releaseOverlayContainer(kind)`：手动回收指定类型的容器。
 - `setDefaultOverlayContainer(target)`：修改全局默认挂载位置；`null` 恢复默认。
 - `resolveOverlayContainer(kind, target?)`：单次指定挂载位置，优先于全局默认。
+- `useOverlayContainer(kind, target?)`：响应式挂载目标，容器回收后会重新解析；Teleport 使用。
 - `getOverlayContainer(kind, target?)`：直接取容器元素（SSR 返回 `null`）。
 
 ## 行为

@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { effectScope } from 'vue';
 
 import {
   getDefaultOverlayContainer,
   getOverlayContainer,
   getOverlayRoot,
+  releaseOverlayContainer,
   resolveOverlayContainer,
   setDefaultOverlayContainer,
+  useOverlayContainer,
 } from '../src';
 
 beforeEach(() => {
@@ -64,14 +67,30 @@ describe('overlay 容器', () => {
     expect(document.querySelector('.uilo-overlay-root')).toBeNull();
   });
 
-  it('销毁后再次使用会重新创建根与容器', async () => {
-    const first = getOverlayContainer('dialog') as HTMLElement;
+  it('容器回收后 useOverlayContainer 重新解析出已挂载的新容器', async () => {
+    const scope = effectScope();
+    const to = scope.run(() => useOverlayContainer('dialog'))!;
+    const first = to.value as HTMLElement;
+    expect(first.isConnected).toBe(true);
+
     const child = document.createElement('div');
     first.appendChild(child);
     await new Promise((resolve) => setTimeout(resolve, 20));
     child.remove();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(first.isConnected).toBe(false);
+
+    const second = to.value as HTMLElement;
+    expect(second).not.toBe(first);
+    expect(second.isConnected).toBe(true);
+    scope.stop();
+  });
+
+  it('显式释放后再次使用会重新创建根与容器', () => {
+    const first = getOverlayContainer('dialog') as HTMLElement;
+    releaseOverlayContainer('dialog');
+    expect(first.isConnected).toBe(false);
+    expect(document.querySelector('.uilo-overlay-root')).toBeNull();
 
     const second = getOverlayContainer('dialog') as HTMLElement;
     expect(second).not.toBe(first);

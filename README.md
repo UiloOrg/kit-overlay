@@ -33,9 +33,11 @@ Containers are created under `document.body` per kind and reused:
 </div>
 ```
 
-- Empty containers and the root node are removed after all overlays close.
+- Empty containers and the root node are removed after all overlays close, then recreated on the next open.
+- `releaseOverlayContainer(kind)` recycles the container for one kind manually.
 - `setDefaultOverlayContainer(target)` changes the global default mount point; `null` restores it.
 - `resolveOverlayContainer(kind, target?)` sets the mount point for one call, taking precedence over the global default.
+- `useOverlayContainer(kind, target?)` returns a reactive mount target that re-resolves after its container is recycled; use it with Teleport.
 - `getOverlayContainer(kind, target?)` returns the container element (`null` during SSR).
 
 ## Z-index management

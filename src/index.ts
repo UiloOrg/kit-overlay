@@ -1,5 +1,14 @@
 export * from './runtime';
-import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue';
+import {
+  computed,
+  onBeforeUnmount,
+  ref,
+  toValue,
+  watch,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type Ref,
+} from 'vue';
 
 /**
  * 浮层挂载目标：元素、选择器或 null（默认 overlay 容器）。
@@ -11,6 +20,11 @@ const OVERLAY_ROOT_CLASS = 'uilo-overlay-root';
 const OVERLAY_CONTAINER_CLASS = 'uilo-overlay-container';
 const containers = new Map<string, HTMLElement>();
 const usedContainers = new WeakSet<HTMLElement>();
+/**
+ * 容器回收代数：容器被移除时递增，让依赖它的 Teleport 目标重新解析，
+ * 否则组件会继续把内容渲染进已脱离文档的旧容器。
+ */
+const containerEpoch = ref(0);
 let autoRoot: HTMLElement | null = null;
 let defaultTarget: OverlayTarget = null;
 let observer: MutationObserver | null = null;
@@ -20,6 +34,12 @@ const resolveTarget = (target: OverlayTarget): HTMLElement | null => {
   if (!target) return null;
   const element = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
   return element ?? null;
+};
+
+const recycleContainer = (kind: string, container: HTMLElement): void => {
+  containers.delete(kind);
+  container.remove();
+  containerEpoch.value += 1;
 };
 
 /** 清理空容器；自动创建的根节点空了也一并移除，用户提供的根保留。 */
@@ -32,13 +52,12 @@ const watchRoot = (node: HTMLElement, auto: boolean): void => {
     if (!node.isConnected) return;
     for (const [kind, container] of containers) {
       if (!container.isConnected) {
-        containers.delete(kind);
+        recycleContainer(kind, container);
         continue;
       }
       // 只清理曾经挂过内容的容器；刚创建、Teleport 尚未插入的空容器不能删。
       if (usedContainers.has(container) && container.childElementCount === 0) {
-        container.remove();
-        containers.delete(kind);
+        recycleContainer(kind, container);
       }
     }
     if (auto && node.childElementCount === 0) {
@@ -82,7 +101,7 @@ const getRoot = (): HTMLElement => {
 /**
  * 修改全局默认挂载点：
  * - 传元素 / 选择器：用户自行把这个元素放进文档流，浮层容器直接挂到它下面；
- * - 传 null：恢复 body 下的自动根节点（空时自动清理）。
+ * - 传 null：恢复 body 下的自动根节点。
  */
 export const setDefaultOverlayContainer = (target: OverlayTarget): void => {
   defaultTarget = target ?? null;
@@ -133,6 +152,19 @@ export const resolveOverlayContainer = (
   return container;
 };
 
+/**
+ * 响应式挂载目标：容器被回收后重新解析，保证 Teleport 始终指向已挂载的容器。
+ * @en Reactive overlay target that re-resolves after its container is recycled.
+ */
+export const useOverlayContainer = (
+  kind: string,
+  target?: MaybeRefOrGetter<OverlayTarget>,
+): ComputedRef<HTMLElement | string> =>
+  computed(() => {
+    void containerEpoch.value;
+    return resolveOverlayContainer(kind, target === undefined ? undefined : toValue(target));
+  });
+
 /** 获取指定类型的 overlay 容器（懒创建）；SSR 下返回 null。 */
 export const getOverlayContainer = (kind: string, target?: OverlayTarget): HTMLElement | null => {
   if (typeof document === 'undefined') return null;
@@ -140,12 +172,11 @@ export const getOverlayContainer = (kind: string, target?: OverlayTarget): HTMLE
   return typeof container === 'string' ? null : container;
 };
 
-/** 手动释放指定类型的容器；容器与自动根都为空时一并移除。 */
+/** 手动释放指定类型的容器；自动根为空时一并移除。 */
 export const releaseOverlayContainer = (kind: string): void => {
   const container = containers.get(kind);
   if (!container) return;
-  containers.delete(kind);
-  container.remove();
+  recycleContainer(kind, container);
   if (autoRoot?.isConnected && autoRoot.childElementCount === 0) {
     autoRoot.remove();
     autoRoot = null;
