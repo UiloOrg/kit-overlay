@@ -6,7 +6,7 @@
 
 命令式组件调用与浮层基础能力。
 
-- 分类：基础能力
+- 分类：前端函数
 - 起始版本：0.1.1
 - 仓库：[UiloOrg/kit-overlay](https://github.com/UiloOrg/kit-overlay)
 - 文档：[uilo.dev/zh-CN/components/kit-overlay](https://uilo.dev/zh-CN/components/kit-overlay)
