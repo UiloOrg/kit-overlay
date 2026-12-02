@@ -1,9 +1,14 @@
-# @uilo/kit-overlay
+# 浮层基座 @uilo/kit-overlay
 
 [English](https://github.com/UiloOrg/kit-overlay/blob/main/README.md) | 简体中文
 
+> 自动生成，请修改包内 `content/zh-CN.md` 后运行 `pnpm docs:gen`。
+
 命令式组件调用与浮层基础能力。
 
+- 分类：基础能力
+- 起始版本：0.1.1
+- 仓库：[UiloOrg/kit-overlay](https://github.com/UiloOrg/kit-overlay)
 - 文档：[uilo.dev/zh-CN/components/kit-overlay](https://uilo.dev/zh-CN/components/kit-overlay)
 
 ## 安装
@@ -89,3 +94,346 @@ const toastZ = useZIndex(
 - `acquireZIndex(layer)` / `releaseZIndex(layer, value)`：命令式占用与释放。
 - `useZIndex(layer, active?)`：返回只读 `Ref<number | undefined>`，自动跟随 `active`。
 - 模态的遮罩与面板必须同层：遮罩在实例内 `0`，面板 `1`；后开实例整体 `+1`。
+
+## API
+
+### 函数
+
+#### `setDefaultOverlayContainer`
+
+```ts
+setDefaultOverlayContainer(target: OverlayTarget): void
+```
+
+修改全局默认挂载点：
+
+- 传元素 / 选择器：用户自行把这个元素放进文档流，浮层容器直接挂到它下面；
+- 传 null：恢复 body 下的自动根节点。
+
+| 参数     | 类型            | 默认值 | 说明 |
+| -------- | --------------- | ------ | ---- |
+| `target` | `OverlayTarget` | —      | —    |
+
+**返回值**：`void`
+
+#### `getDefaultOverlayContainer`
+
+```ts
+getDefaultOverlayContainer(): OverlayTarget
+```
+
+读取全局默认挂载点。
+
+**返回值**：`OverlayTarget`
+
+#### `resolveOverlayContainer`
+
+```ts
+resolveOverlayContainer(kind: string, target?: OverlayTarget): HTMLElement | string
+```
+
+解析挂载位置：单次 target 优先，其次全局挂载点下的类型容器。
+自动模式 DOM：`<div class="uilo-overlay-root"><div class="uilo-overlay-container uilo-overlay-container--dialog" data-uilo-overlay="dialog"><div class="u-dialog">…</div></div></div>`。
+SSR 下返回 'body'，由 Teleport 自行处理。
+
+| 参数      | 类型            | 默认值 | 说明 |
+| --------- | --------------- | ------ | ---- |
+| `kind`    | `string`        | —      | —    |
+| `target?` | `OverlayTarget` | —      | —    |
+
+**返回值**：`HTMLElement | string`
+
+#### `useOverlayContainer`
+
+```ts
+useOverlayContainer(kind: string, target?: MaybeRefOrGetter<OverlayTarget>): ComputedRef<HTMLElement | string>
+```
+
+响应式挂载目标：容器被回收后重新解析，保证 Teleport 始终指向已挂载的容器。
+
+| 参数      | 类型                              | 默认值 | 说明 |
+| --------- | --------------------------------- | ------ | ---- |
+| `kind`    | `string`                          | —      | —    |
+| `target?` | `MaybeRefOrGetter<OverlayTarget>` | —      | —    |
+
+**返回值**：`ComputedRef<HTMLElement | string>`
+
+#### `getOverlayContainer`
+
+```ts
+getOverlayContainer(kind: string, target?: OverlayTarget): HTMLElement | null
+```
+
+获取指定类型的 overlay 容器（懒创建）；SSR 下返回 null。
+
+| 参数      | 类型            | 默认值 | 说明 |
+| --------- | --------------- | ------ | ---- |
+| `kind`    | `string`        | —      | —    |
+| `target?` | `OverlayTarget` | —      | —    |
+
+**返回值**：`HTMLElement | null`
+
+#### `releaseOverlayContainer`
+
+```ts
+releaseOverlayContainer(kind: string): void
+```
+
+手动释放指定类型的容器；自动根为空时一并移除。
+
+| 参数   | 类型     | 默认值 | 说明 |
+| ------ | -------- | ------ | ---- |
+| `kind` | `string` | —      | —    |
+
+**返回值**：`void`
+
+#### `getOverlayRoot`
+
+```ts
+getOverlayRoot(): HTMLElement | null
+```
+
+获取当前挂载根（自动根或用户提供的元素）；SSR 下返回 null。
+
+**返回值**：`HTMLElement | null`
+
+#### `useAnchorStyle`
+
+```ts
+useAnchorStyle(trigger: Ref<HTMLElement | null>, placement: Ref<Placement>, options?: AnchorOptions): ComputedRef<Record<string, string>>
+```
+
+计算 Teleport 浮层的 fixed 定位。
+
+| 参数        | 类型                       | 默认值 | 说明 |
+| ----------- | -------------------------- | ------ | ---- |
+| `trigger`   | `Ref<HTMLElement \| null>` | —      | —    |
+| `placement` | `Ref<Placement>`           | —      | —    |
+| `options?`  | `AnchorOptions`            | `{}`   | —    |
+
+**返回值**：`ComputedRef<Record<string, string>>`
+
+#### `useDismiss`
+
+```ts
+useDismiss({ active, onDismiss, ignore = [] }: DismissOptions): void
+```
+
+点击外部与 Esc 关闭浮层。
+
+| 参数                                 | 类型             | 默认值 | 说明 |
+| ------------------------------------ | ---------------- | ------ | ---- |
+| `{ active, onDismiss, ignore = [] }` | `DismissOptions` | —      | —    |
+
+**返回值**：`void`
+
+#### `createImperative`
+
+```ts
+createImperative<P extends object>(options: OpenImperativeOptions<P>): ImperativeController<P>
+```
+
+创建可复用的命令式浮层控制器：
+实例只挂载一次，`show` 重置默认值并重新绑事件，`close` 等待离场后按配置销毁。
+
+| 参数      | 类型                       | 默认值 | 说明 |
+| --------- | -------------------------- | ------ | ---- |
+| `options` | `OpenImperativeOptions<P>` | —      | —    |
+
+**返回值**：`ImperativeController<P>`
+
+#### `openImperative`
+
+```ts
+openImperative<P extends object>(options: OpenImperativeOptions<P>): ImperativeHandle<P>
+```
+
+命令式打开任意组件，默认挂到 body；组件请求关闭后等待 `closed` 离场事件
+（默认兜底 350ms）再卸载。浮层容器由调用方通过 `container` 指定。
+
+| 参数      | 类型                       | 默认值 | 说明 |
+| --------- | -------------------------- | ------ | ---- |
+| `options` | `OpenImperativeOptions<P>` | —      | —    |
+
+**返回值**：`ImperativeHandle<P>`
+
+#### `lockBodyScroll`
+
+```ts
+lockBodyScroll(): (() => void)
+```
+
+锁定页面滚动；返回释放函数，支持嵌套浮层计数。
+
+**返回值**：`(() => void)`
+
+#### `useScrollLock`
+
+```ts
+useScrollLock(active: MaybeRefOrGetter<boolean>): void
+```
+
+浮层打开时锁定页面滚动。
+
+| 参数     | 类型                        | 默认值 | 说明 |
+| -------- | --------------------------- | ------ | ---- |
+| `active` | `MaybeRefOrGetter<boolean>` | —      | —    |
+
+**返回值**：`void`
+
+#### `acquireZIndex`
+
+```ts
+acquireZIndex(layer: ZLayer): number
+```
+
+在当前层内取一个未占用的 z-index；同层从层起始值开始按 1 递增。
+
+| 参数    | 类型     | 默认值 | 说明 |
+| ------- | -------- | ------ | ---- |
+| `layer` | `ZLayer` | —      | —    |
+
+**返回值**：`number`
+
+#### `releaseZIndex`
+
+```ts
+releaseZIndex(layer: ZLayer, value: number): void
+```
+
+释放由 `acquireZIndex` 取得的层级值。
+
+| 参数    | 类型     | 默认值 | 说明 |
+| ------- | -------- | ------ | ---- |
+| `layer` | `ZLayer` | —      | —    |
+| `value` | `number` | —      | —    |
+
+**返回值**：`void`
+
+#### `resetZIndex`
+
+```ts
+resetZIndex(): void
+```
+
+清空管理器状态，仅用于测试与热重载。
+
+**返回值**：`void`
+
+#### `useZIndex`
+
+```ts
+useZIndex(layer: ZLayer, active?: MaybeRefOrGetter<boolean>)
+```
+
+组件用层级：激活时占用，失活或卸载时释放。
+返回 `undefined` 表示当前无需层级。
+
+| 参数      | 类型                        | 默认值 | 说明 |
+| --------- | --------------------------- | ------ | ---- |
+| `layer`   | `ZLayer`                    | —      | —    |
+| `active?` | `MaybeRefOrGetter<boolean>` | `true` | —    |
+
+**返回值**：`void`
+
+### 变量
+
+| 变量           | 类型      | 值  | 说明                                         |
+| -------------- | --------- | --- | -------------------------------------------- |
+| `Z_LAYER_BASE` | `unknown` | —   | 各层起始值，与 `--uilo-z-*` token 保持一致。 |
+| `Z_LAYER_MAX`  | `unknown` | —   | 各层结束值（含）。                           |
+
+### 类型定义
+
+#### `OverlayTarget`
+
+浮层挂载目标：元素、选择器或 null（默认 overlay 容器）。
+
+```ts
+HTMLElement | string | null | undefined;
+```
+
+#### `Placement`
+
+浮层放置方向。
+
+```ts
+'top' | 'bottom' | 'left' | 'right';
+```
+
+#### `AnchorOptions`
+
+| 字段               | 类型                                     | 默认值 | 说明                                 |
+| ------------------ | ---------------------------------------- | ------ | ------------------------------------ |
+| `offset?`          | `number`                                 | `—`    | 与触发元素的间距。                   |
+| `version?`         | `Ref<number>`                            | `—`    | 打开状态版本号；变化时重新计算坐标。 |
+| `panelSize?`       | `Ref<{ width: number; height: number }>` | `—`    | 浮层尺寸；用于视口边缘翻转与偏移。   |
+| `adaptive?`        | `MaybeRefOrGetter<boolean>`              | `—`    | 是否允许触底后自动翻转，默认 true。  |
+| `viewportPadding?` | `number`                                 | `—`    | 与视口边缘的最小间距。               |
+
+#### `DismissOptions`
+
+| 字段        | 类型                         | 默认值 | 说明                     |
+| ----------- | ---------------------------- | ------ | ------------------------ |
+| `active`    | `Ref<boolean>`               | `—`    | 是否启用。               |
+| `onDismiss` | `() => void`                 | `—`    | 关闭回调。               |
+| `ignore?`   | `Ref<HTMLElement \| null>[]` | `—`    | 点击这些元素内部不关闭。 |
+
+#### `ImperativeHandle`
+
+命令式组件控制句柄。
+
+| 字段      | 类型                          | 默认值 | 说明                                 |
+| --------- | ----------------------------- | ------ | ------------------------------------ |
+| `root`    | `HTMLElement \| null`         | `—`    | 挂载根元素。                         |
+| `update`  | `(props: Partial<P>) => void` | `—`    | 更新组件 props。                     |
+| `close`   | `() => void`                  | `—`    | 请求关闭；离场动画结束后按配置销毁。 |
+| `destroy` | `() => void`                  | `—`    | 立即卸载并移除 DOM。                 |
+
+#### `ImperativeContainer`
+
+命令式组件挂载容器；默认挂到 body。
+
+```ts
+HTMLElement | string | null | undefined;
+```
+
+#### `OpenImperativeOptions`
+
+| 字段              | 类型                                                           | 默认值 | 说明                                                         |
+| ----------------- | -------------------------------------------------------------- | ------ | ------------------------------------------------------------ |
+| `component`       | `Component`                                                    | `—`    | 要渲染的组件。                                               |
+| `props?`          | `P \| undefined`                                               | `—`    | 组件 props。                                                 |
+| `events?`         | `Record<string, (...args: unknown[]) => void> \| undefined`    | `—`    | 组件事件，键名不带 `on`，如 `{ close: fn }`。                |
+| `slots?`          | `Record<string, (...args: unknown[]) => unknown> \| undefined` | `—`    | 组件插槽。                                                   |
+| `container?`      | `ImperativeContainer`                                          | `—`    | 挂载容器；默认 body。                                        |
+| `onClose?`        | `(() => void) \| undefined`                                    | `—`    | 关闭动画结束后的回调。                                       |
+| `dischargeEvent?` | `string \| null \| undefined`                                  | `—`    | 离场事件名；`null` 表示不等待动画，直接卸载。默认 `closed`。 |
+| `closeTimeout?`   | `number \| undefined`                                          | `—`    | 离场事件未触发时的兜底毫秒数，默认 350。                     |
+| `destroyOnClose?` | `boolean \| undefined`                                         | `—`    | 关闭后是否销毁实例，默认 true；为 false 时保留实例供复用。   |
+| `openKey?`        | `string \| undefined`                                          | `—`    | 组件 v-model 的 prop 名，默认 `open`。                       |
+
+#### `ShowImperativeOptions`
+
+| 字段       | 类型                                              | 默认值 | 说明 |
+| ---------- | ------------------------------------------------- | ------ | ---- |
+| `props?`   | `Partial<P>`                                      | `—`    | —    |
+| `events?`  | `Record<string, (...args: unknown[]) => void>`    | `—`    | —    |
+| `slots?`   | `Record<string, (...args: unknown[]) => unknown>` | `—`    | —    |
+| `onClose?` | `(() => void) \| undefined`                       | `—`    | —    |
+
+#### `ImperativeController`
+
+| 字段      | 类型                                           | 默认值 | 说明                                      |
+| --------- | ---------------------------------------------- | ------ | ----------------------------------------- |
+| `show`    | `(options?: ShowImperativeOptions<P>) => void` | `—`    | 挂载并打开；已挂载时只更新 props 与事件。 |
+| `mounted` | `boolean`                                      | `—`    | 当前是否挂载。                            |
+| `visible` | `boolean`                                      | `—`    | 当前是否打开。                            |
+
+#### `ZLayer`
+
+四层层级；同层内按 1 递增，溢出到下一段前需显式处理。
+
+```ts
+'base' | 'floating' | 'modal' | 'feedback';
+```
