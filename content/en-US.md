@@ -30,8 +30,9 @@ Containers are created under `document.body` per kind and reused:
 
 ## Behavior
 
-- `useAnchorStyle(trigger, placement)`: computes fixed positioning from the trigger element.
-- `useDismiss({ active, onDismiss, ignore })`: closes on outside click and Esc; SSR-safe.
+- `useAnchorStyle(trigger, placement, options)`: computes fixed positioning from the trigger element; start alignment is used when no alignment is specified, matching the legacy behavior.
+- `useAnchorLayout(trigger, placement, options)`: returns the position styles, resolved side, alignment, and arrow offset; supports combinations like `top-start`, space-comparison flipping via `flip: 'space'`, and arrow offset calculation.
+- `useDismiss({ active, onDismiss, ignore, outside, escape, event })`: closes on outside click and Esc, reporting `outside` / `escape` to the callback; either trigger can be disabled and the listening event is configurable. SSR-safe.
 
 ## Imperative API
 

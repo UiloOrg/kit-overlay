@@ -30,8 +30,9 @@ handle.close();
 
 ## 行为
 
-- `useAnchorStyle(trigger, placement)`：按触发元素计算 fixed 定位。
-- `useDismiss({ active, onDismiss, ignore })`：点击外部与 Esc 关闭，SSR 安全。
+- `useAnchorStyle(trigger, placement, options)`：按触发元素计算 fixed 定位；未指定对齐时按起始端对齐，保持旧版行为。
+- `useAnchorLayout(trigger, placement, options)`：返回定位样式、实际方向、对齐方式与箭头偏移；支持 `top-start` 等组合、`flip: 'space'` 按空间比较翻转，以及 `arrow` 偏移计算。
+- `useDismiss({ active, onDismiss, ignore, outside, escape, event })`：点击外部与 Esc 关闭，回调附带 `outside` / `escape` 原因；可分别关闭两种触发并切换监听事件，SSR 安全。
 
 ## 命令式
 

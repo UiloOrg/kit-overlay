@@ -17,6 +17,81 @@
 pnpm add @uilo/kit-overlay
 ```
 
+## 示例
+
+```vue
+<script setup lang="ts">
+import { UButton } from '@uilo/kit-button';
+import { ref } from 'vue';
+
+import { useAnchorStyle, useDismiss, type Placement } from '@uilo/kit-overlay';
+
+const trigger = ref<HTMLElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
+const open = ref(false);
+const placement = ref<Placement>('bottom');
+const style = useAnchorStyle(trigger, placement, { offset: 8 });
+
+useDismiss({
+  active: open,
+  onDismiss: () => {
+    open.value = false;
+  },
+  ignore: [trigger, panel],
+});
+</script>
+
+<template>
+  <div class="overlay-demo">
+    <span ref="trigger" class="overlay-demo__trigger">
+      <UButton variant="secondary" @click="open = !open">打开浮层</UButton>
+    </span>
+    <div v-if="open" ref="panel" class="overlay-demo__panel" :style="style">
+      <strong class="overlay-demo__title">浮层基座</strong>
+      <p class="overlay-demo__text">
+        由 useAnchorStyle 计算 fixed 定位，useDismiss 处理外部点击与 Esc 关闭。
+      </p>
+      <UButton size="sm" @click="open = false">关闭</UButton>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.overlay-demo {
+  display: grid;
+  justify-items: start;
+  gap: var(--uilo-space-3);
+}
+
+.overlay-demo__trigger {
+  display: inline-flex;
+}
+
+.overlay-demo__panel {
+  display: grid;
+  gap: var(--uilo-space-2);
+  width: 240px;
+  padding: var(--uilo-space-3);
+  border: 1px solid var(--uilo-color-border-subtle);
+  border-radius: var(--uilo-radius-md);
+  background: var(--uilo-color-bg-surface);
+  box-shadow: var(--uilo-shadow-md);
+}
+
+.overlay-demo__title {
+  color: var(--uilo-color-text-primary);
+  font-size: var(--uilo-font-size-14);
+}
+
+.overlay-demo__text {
+  margin: 0;
+  color: var(--uilo-color-text-secondary);
+  font-size: var(--uilo-font-size-12);
+  line-height: var(--uilo-line-height-normal);
+}
+</style>
+```
+
 ## 使用
 
 ```ts
@@ -47,8 +122,9 @@ handle.close();
 
 ## 行为
 
-- `useAnchorStyle(trigger, placement)`：按触发元素计算 fixed 定位。
-- `useDismiss({ active, onDismiss, ignore })`：点击外部与 Esc 关闭，SSR 安全。
+- `useAnchorStyle(trigger, placement, options)`：按触发元素计算 fixed 定位；未指定对齐时按起始端对齐，保持旧版行为。
+- `useAnchorLayout(trigger, placement, options)`：返回定位样式、实际方向、对齐方式与箭头偏移；支持 `top-start` 等组合、`flip: 'space'` 按空间比较翻转，以及 `arrow` 偏移计算。
+- `useDismiss({ active, onDismiss, ignore, outside, escape, event })`：点击外部与 Esc 关闭，回调附带 `outside` / `escape` 原因；可分别关闭两种触发并切换监听事件，SSR 安全。
 
 ## 命令式
 
@@ -98,6 +174,52 @@ const toastZ = useZIndex(
 ## API
 
 ### 函数
+
+#### `useAnchorLayout`
+
+```ts
+useAnchorLayout(trigger: Ref<HTMLElement | null>, placement: MaybeRefOrGetter<AnchorPlacement>, options?: AnchorOptions): ComputedRef<AnchorLayout>
+```
+
+计算 Teleport 浮层的 fixed 定位、实际方向与箭头偏移。
+
+| 参数        | 类型                                | 默认值 | 说明 |
+| ----------- | ----------------------------------- | ------ | ---- |
+| `trigger`   | `Ref<HTMLElement \| null>`          | —      | —    |
+| `placement` | `MaybeRefOrGetter<AnchorPlacement>` | —      | —    |
+| `options?`  | `AnchorOptions`                     | `{}`   | —    |
+
+**返回值**：`ComputedRef<AnchorLayout>`
+
+#### `useAnchorStyle`
+
+```ts
+useAnchorStyle(trigger: Ref<HTMLElement | null>, placement: MaybeRefOrGetter<Placement>, options?: AnchorOptions): ComputedRef<Record<string, string>>
+```
+
+计算 Teleport 浮层的 fixed 定位（兼容旧版：未指定对齐时按起始端对齐）。
+
+| 参数        | 类型                          | 默认值 | 说明 |
+| ----------- | ----------------------------- | ------ | ---- |
+| `trigger`   | `Ref<HTMLElement \| null>`    | —      | —    |
+| `placement` | `MaybeRefOrGetter<Placement>` | —      | —    |
+| `options?`  | `AnchorOptions`               | `{}`   | —    |
+
+**返回值**：`ComputedRef<Record<string, string>>`
+
+#### `useDismiss`
+
+```ts
+useDismiss(options: DismissOptions): void
+```
+
+点击外部与 Esc 关闭浮层，SSR 安全。
+
+| 参数      | 类型             | 默认值 | 说明 |
+| --------- | ---------------- | ------ | ---- |
+| `options` | `DismissOptions` | —      | —    |
+
+**返回值**：`void`
 
 #### `setDefaultOverlayContainer`
 
@@ -196,36 +318,6 @@ getOverlayRoot(): HTMLElement | null
 获取当前挂载根（自动根或用户提供的元素）；SSR 下返回 null。
 
 **返回值**：`HTMLElement | null`
-
-#### `useAnchorStyle`
-
-```ts
-useAnchorStyle(trigger: Ref<HTMLElement | null>, placement: Ref<Placement>, options?: AnchorOptions): ComputedRef<Record<string, string>>
-```
-
-计算 Teleport 浮层的 fixed 定位。
-
-| 参数        | 类型                       | 默认值 | 说明 |
-| ----------- | -------------------------- | ------ | ---- |
-| `trigger`   | `Ref<HTMLElement \| null>` | —      | —    |
-| `placement` | `Ref<Placement>`           | —      | —    |
-| `options?`  | `AnchorOptions`            | `{}`   | —    |
-
-**返回值**：`ComputedRef<Record<string, string>>`
-
-#### `useDismiss`
-
-```ts
-useDismiss({ active, onDismiss, ignore = [] }: DismissOptions): void
-```
-
-点击外部与 Esc 关闭浮层。
-
-| 参数                                 | 类型             | 默认值 | 说明 |
-| ------------------------------------ | ---------------- | ------ | ---- |
-| `{ active, onDismiss, ignore = [] }` | `DismissOptions` | —      | —    |
-
-**返回值**：`void`
 
 #### `createImperative`
 
@@ -338,12 +430,91 @@ useZIndex(layer: ZLayer, active?: MaybeRefOrGetter<boolean>)
 
 ### 变量
 
-| 变量           | 类型      | 值  | 说明                                         |
-| -------------- | --------- | --- | -------------------------------------------- |
-| `Z_LAYER_BASE` | `unknown` | —   | 各层起始值，与 `--uilo-z-*` token 保持一致。 |
-| `Z_LAYER_MAX`  | `unknown` | —   | 各层结束值（含）。                           |
+| 变量          | 类型      | 值  | 说明                                                  |
+| ------------- | --------- | --- | ----------------------------------------------------- |
+| `Z_LAYER_MAX` | `unknown` | —   | 各层结束值（含）；实际分配会优先使用运行时 token 值。 |
 
 ### 类型定义
+
+#### `AnchorSide`
+
+浮层相对触发元素的方向。
+
+```ts
+'top' | 'bottom' | 'left' | 'right';
+```
+
+#### `Placement`
+
+旧版方向类型，保留以兼容既有调用。
+
+```ts
+AnchorSide;
+```
+
+#### `AnchorAlign`
+
+沿主轴的对齐方式。
+
+```ts
+'start' | 'center' | 'end';
+```
+
+#### `AnchorPlacement`
+
+方向与对齐的组合，如 `top`、`bottom-start`。
+
+```ts
+AnchorSide | `${AnchorSide}-${AnchorAlign}`;
+```
+
+#### `AnchorFlip`
+
+空间不足时的翻转策略：按是否溢出，或按两侧空间大小。
+
+```ts
+'overflow' | 'space';
+```
+
+#### `AnchorOptions`
+
+| 字段               | 类型                                     | 默认值 | 说明                                     |
+| ------------------ | ---------------------------------------- | ------ | ---------------------------------------- |
+| `offset?`          | `MaybeRefOrGetter<number>`               | `—`    | 与触发元素的间距。                       |
+| `version?`         | `Ref<number>`                            | `—`    | 打开状态版本号；变化时重新计算坐标。     |
+| `panelSize?`       | `Ref<{ width: number; height: number }>` | `—`    | 浮层尺寸；用于视口边缘翻转与偏移。       |
+| `adaptive?`        | `MaybeRefOrGetter<boolean>`              | `—`    | 是否允许自动翻转，默认 true。            |
+| `viewportPadding?` | `MaybeRefOrGetter<number>`               | `—`    | 与视口边缘的最小间距，默认 8。           |
+| `flip?`            | `MaybeRefOrGetter<AnchorFlip>`           | `—`    | 翻转策略，默认 `overflow`。              |
+| `arrow?`           | `MaybeRefOrGetter<boolean>`              | `—`    | 是否计算箭头在主轴上相对浮层边缘的偏移。 |
+
+#### `AnchorLayout`
+
+| 字段    | 类型                     | 默认值 | 说明                                     |
+| ------- | ------------------------ | ------ | ---------------------------------------- |
+| `style` | `Record<string, string>` | `—`    | fixed 定位样式。                         |
+| `side`  | `AnchorSide`             | `—`    | 实际使用的方向（可能已翻转）。           |
+| `align` | `AnchorAlign`            | `—`    | 实际使用的对齐方式。                     |
+| `arrow` | `string \| undefined`    | `—`    | 箭头主轴偏移，未启用箭头时为 undefined。 |
+
+#### `DismissReason`
+
+关闭来源。
+
+```ts
+'outside' | 'escape';
+```
+
+#### `DismissOptions`
+
+| 字段        | 类型                                             | 默认值 | 说明                                 |
+| ----------- | ------------------------------------------------ | ------ | ------------------------------------ |
+| `active`    | `MaybeRefOrGetter<boolean>`                      | `—`    | 是否启用。                           |
+| `onDismiss` | `(reason: DismissReason) => void`                | `—`    | 关闭回调，附带关闭来源。             |
+| `ignore?`   | `Ref<HTMLElement \| null>[]`                     | `—`    | 点击这些元素内部不关闭。             |
+| `outside?`  | `MaybeRefOrGetter<boolean>`                      | `—`    | 是否响应外部点击，默认 true。        |
+| `escape?`   | `MaybeRefOrGetter<boolean>`                      | `—`    | 是否响应 Esc，默认 true。            |
+| `event?`    | `MaybeRefOrGetter<'mousedown' \| 'pointerdown'>` | `—`    | 外部点击监听事件，默认 `mousedown`。 |
 
 #### `OverlayTarget`
 
@@ -352,32 +523,6 @@ useZIndex(layer: ZLayer, active?: MaybeRefOrGetter<boolean>)
 ```ts
 HTMLElement | string | null | undefined;
 ```
-
-#### `Placement`
-
-浮层放置方向。
-
-```ts
-'top' | 'bottom' | 'left' | 'right';
-```
-
-#### `AnchorOptions`
-
-| 字段               | 类型                                     | 默认值 | 说明                                 |
-| ------------------ | ---------------------------------------- | ------ | ------------------------------------ |
-| `offset?`          | `number`                                 | `—`    | 与触发元素的间距。                   |
-| `version?`         | `Ref<number>`                            | `—`    | 打开状态版本号；变化时重新计算坐标。 |
-| `panelSize?`       | `Ref<{ width: number; height: number }>` | `—`    | 浮层尺寸；用于视口边缘翻转与偏移。   |
-| `adaptive?`        | `MaybeRefOrGetter<boolean>`              | `—`    | 是否允许触底后自动翻转，默认 true。  |
-| `viewportPadding?` | `number`                                 | `—`    | 与视口边缘的最小间距。               |
-
-#### `DismissOptions`
-
-| 字段        | 类型                         | 默认值 | 说明                     |
-| ----------- | ---------------------------- | ------ | ------------------------ |
-| `active`    | `Ref<boolean>`               | `—`    | 是否启用。               |
-| `onDismiss` | `() => void`                 | `—`    | 关闭回调。               |
-| `ignore?`   | `Ref<HTMLElement \| null>[]` | `—`    | 点击这些元素内部不关闭。 |
 
 #### `ImperativeHandle`
 
@@ -435,5 +580,5 @@ HTMLElement | string | null | undefined;
 四层层级；同层内按 1 递增，溢出到下一段前需显式处理。
 
 ```ts
-'base' | 'floating' | 'modal' | 'feedback';
+keyof typeof Z_LAYER_BASE
 ```

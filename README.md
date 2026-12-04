@@ -17,6 +17,81 @@ Overlay positioning and close behavior.
 pnpm add @uilo/kit-overlay
 ```
 
+## Examples
+
+```vue
+<script setup lang="ts">
+import { UButton } from '@uilo/kit-button';
+import { ref } from 'vue';
+
+import { useAnchorStyle, useDismiss, type Placement } from '@uilo/kit-overlay';
+
+const trigger = ref<HTMLElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
+const open = ref(false);
+const placement = ref<Placement>('bottom');
+const style = useAnchorStyle(trigger, placement, { offset: 8 });
+
+useDismiss({
+  active: open,
+  onDismiss: () => {
+    open.value = false;
+  },
+  ignore: [trigger, panel],
+});
+</script>
+
+<template>
+  <div class="overlay-demo">
+    <span ref="trigger" class="overlay-demo__trigger">
+      <UButton variant="secondary" @click="open = !open">Open overlay</UButton>
+    </span>
+    <div v-if="open" ref="panel" class="overlay-demo__panel" :style="style">
+      <strong class="overlay-demo__title">Overlay foundation</strong>
+      <p class="overlay-demo__text">
+        useAnchorStyle positions the fixed layer; useDismiss closes it on outside click or Esc.
+      </p>
+      <UButton size="sm" @click="open = false">Close</UButton>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.overlay-demo {
+  display: grid;
+  justify-items: start;
+  gap: var(--uilo-space-3);
+}
+
+.overlay-demo__trigger {
+  display: inline-flex;
+}
+
+.overlay-demo__panel {
+  display: grid;
+  gap: var(--uilo-space-2);
+  width: 240px;
+  padding: var(--uilo-space-3);
+  border: 1px solid var(--uilo-color-border-subtle);
+  border-radius: var(--uilo-radius-md);
+  background: var(--uilo-color-bg-surface);
+  box-shadow: var(--uilo-shadow-md);
+}
+
+.overlay-demo__title {
+  color: var(--uilo-color-text-primary);
+  font-size: var(--uilo-font-size-14);
+}
+
+.overlay-demo__text {
+  margin: 0;
+  color: var(--uilo-color-text-secondary);
+  font-size: var(--uilo-font-size-12);
+  line-height: var(--uilo-line-height-normal);
+}
+</style>
+```
+
 ## Usage
 
 ```ts
@@ -47,8 +122,9 @@ Containers are created under `document.body` per kind and reused:
 
 ## Behavior
 
-- `useAnchorStyle(trigger, placement)`: computes fixed positioning from the trigger element.
-- `useDismiss({ active, onDismiss, ignore })`: closes on outside click and Esc; SSR-safe.
+- `useAnchorStyle(trigger, placement, options)`: computes fixed positioning from the trigger element; start alignment is used when no alignment is specified, matching the legacy behavior.
+- `useAnchorLayout(trigger, placement, options)`: returns the position styles, resolved side, alignment, and arrow offset; supports combinations like `top-start`, space-comparison flipping via `flip: 'space'`, and arrow offset calculation.
+- `useDismiss({ active, onDismiss, ignore, outside, escape, event })`: closes on outside click and Esc, reporting `outside` / `escape` to the callback; either trigger can be disabled and the listening event is configurable. SSR-safe.
 
 ## Imperative API
 
@@ -97,6 +173,52 @@ const toastZ = useZIndex(
 ## API
 
 ### Functions
+
+#### `useAnchorLayout`
+
+```ts
+useAnchorLayout(trigger: Ref<HTMLElement | null>, placement: MaybeRefOrGetter<AnchorPlacement>, options?: AnchorOptions): ComputedRef<AnchorLayout>
+```
+
+Compute fixed positioning, resolved side, and arrow offset for a teleported layer.
+
+| Parameter   | Type                                | Default | Description |
+| ----------- | ----------------------------------- | ------- | ----------- |
+| `trigger`   | `Ref<HTMLElement \| null>`          | —       | —           |
+| `placement` | `MaybeRefOrGetter<AnchorPlacement>` | —       | —           |
+| `options?`  | `AnchorOptions`                     | `{}`    | —           |
+
+**Returns**：`ComputedRef<AnchorLayout>`
+
+#### `useAnchorStyle`
+
+```ts
+useAnchorStyle(trigger: Ref<HTMLElement | null>, placement: MaybeRefOrGetter<Placement>, options?: AnchorOptions): ComputedRef<Record<string, string>>
+```
+
+Compute fixed positioning (legacy-compatible: start alignment when unspecified).
+
+| Parameter   | Type                          | Default | Description |
+| ----------- | ----------------------------- | ------- | ----------- |
+| `trigger`   | `Ref<HTMLElement \| null>`    | —       | —           |
+| `placement` | `MaybeRefOrGetter<Placement>` | —       | —           |
+| `options?`  | `AnchorOptions`               | `{}`    | —           |
+
+**Returns**：`ComputedRef<Record<string, string>>`
+
+#### `useDismiss`
+
+```ts
+useDismiss(options: DismissOptions): void
+```
+
+Dismiss on outside click or Escape; SSR safe.
+
+| Parameter | Type             | Default | Description |
+| --------- | ---------------- | ------- | ----------- |
+| `options` | `DismissOptions` | —       | —           |
+
+**Returns**：`void`
 
 #### `setDefaultOverlayContainer`
 
@@ -178,32 +300,6 @@ getOverlayRoot(): HTMLElement | null
 ```
 
 **Returns**：`HTMLElement | null`
-
-#### `useAnchorStyle`
-
-```ts
-useAnchorStyle(trigger: Ref<HTMLElement | null>, placement: Ref<Placement>, options?: AnchorOptions): ComputedRef<Record<string, string>>
-```
-
-| Parameter   | Type                       | Default | Description |
-| ----------- | -------------------------- | ------- | ----------- |
-| `trigger`   | `Ref<HTMLElement \| null>` | —       | —           |
-| `placement` | `Ref<Placement>`           | —       | —           |
-| `options?`  | `AnchorOptions`            | `{}`    | —           |
-
-**Returns**：`ComputedRef<Record<string, string>>`
-
-#### `useDismiss`
-
-```ts
-useDismiss({ active, onDismiss, ignore = [] }: DismissOptions): void
-```
-
-| Parameter                            | Type             | Default | Description |
-| ------------------------------------ | ---------------- | ------- | ----------- |
-| `{ active, onDismiss, ignore = [] }` | `DismissOptions` | —       | —           |
-
-**Returns**：`void`
 
 #### `createImperative`
 
@@ -297,12 +393,91 @@ useZIndex(layer: ZLayer, active?: MaybeRefOrGetter<boolean>)
 
 ### Variables
 
-| Variable       | Type      | Value | Description |
-| -------------- | --------- | ----- | ----------- |
-| `Z_LAYER_BASE` | `unknown` | —     | —           |
-| `Z_LAYER_MAX`  | `unknown` | —     | —           |
+| Variable      | Type      | Value | Description |
+| ------------- | --------- | ----- | ----------- |
+| `Z_LAYER_MAX` | `unknown` | —     | —           |
 
 ### Type definitions
+
+#### `AnchorSide`
+
+Side of the floating layer relative to its trigger.
+
+```ts
+'top' | 'bottom' | 'left' | 'right';
+```
+
+#### `Placement`
+
+Legacy side type kept for compatibility.
+
+```ts
+AnchorSide;
+```
+
+#### `AnchorAlign`
+
+Alignment along the main axis.
+
+```ts
+'start' | 'center' | 'end';
+```
+
+#### `AnchorPlacement`
+
+Side with optional alignment, e.g. `top`, `bottom-start`.
+
+```ts
+AnchorSide | `${AnchorSide}-${AnchorAlign}`;
+```
+
+#### `AnchorFlip`
+
+Flip strategy: on overflow, or by comparing available space.
+
+```ts
+'overflow' | 'space';
+```
+
+#### `AnchorOptions`
+
+| Field              | Type                                     | Default | Description                                                 |
+| ------------------ | ---------------------------------------- | ------- | ----------------------------------------------------------- |
+| `offset?`          | `MaybeRefOrGetter<number>`               | `—`     | Distance from the trigger.                                  |
+| `version?`         | `Ref<number>`                            | `—`     | Open-state version; changing it recomputes the position.    |
+| `panelSize?`       | `Ref<{ width: number; height: number }>` | `—`     | Floating layer size used for viewport flipping and offsets. |
+| `adaptive?`        | `MaybeRefOrGetter<boolean>`              | `—`     | Whether flipping is allowed; defaults to true.              |
+| `viewportPadding?` | `MaybeRefOrGetter<number>`               | `—`     | Minimum distance from the viewport edge; defaults to 8.     |
+| `flip?`            | `MaybeRefOrGetter<AnchorFlip>`           | `—`     | Flip strategy; defaults to `overflow`.                      |
+| `arrow?`           | `MaybeRefOrGetter<boolean>`              | `—`     | Whether to compute the arrow offset along the main axis.    |
+
+#### `AnchorLayout`
+
+| Field   | Type                     | Default | Description                                             |
+| ------- | ------------------------ | ------- | ------------------------------------------------------- |
+| `style` | `Record<string, string>` | `—`     | Fixed-position styles.                                  |
+| `side`  | `AnchorSide`             | `—`     | The side actually used, possibly flipped.               |
+| `align` | `AnchorAlign`            | `—`     | The alignment actually used.                            |
+| `arrow` | `string \| undefined`    | `—`     | Arrow offset on the main axis; undefined when disabled. |
+
+#### `DismissReason`
+
+Why the layer was dismissed.
+
+```ts
+'outside' | 'escape';
+```
+
+#### `DismissOptions`
+
+| Field       | Type                                             | Default | Description                                             |
+| ----------- | ------------------------------------------------ | ------- | ------------------------------------------------------- |
+| `active`    | `MaybeRefOrGetter<boolean>`                      | `—`     | Whether dismissal is active.                            |
+| `onDismiss` | `(reason: DismissReason) => void`                | `—`     | Dismiss callback with the reason.                       |
+| `ignore?`   | `Ref<HTMLElement \| null>[]`                     | `—`     | Elements whose contents do not dismiss the layer.       |
+| `outside?`  | `MaybeRefOrGetter<boolean>`                      | `—`     | Whether outside clicks dismiss; defaults to true.       |
+| `escape?`   | `MaybeRefOrGetter<boolean>`                      | `—`     | Whether Escape dismisses; defaults to true.             |
+| `event?`    | `MaybeRefOrGetter<'mousedown' \| 'pointerdown'>` | `—`     | Event used for outside clicks; defaults to `mousedown`. |
 
 #### `OverlayTarget`
 
@@ -311,30 +486,6 @@ Overlay target: element, selector, or null for the default overlay container.
 ```ts
 HTMLElement | string | null | undefined;
 ```
-
-#### `Placement`
-
-```ts
-'top' | 'bottom' | 'left' | 'right';
-```
-
-#### `AnchorOptions`
-
-| Field              | Type                                     | Default | Description |
-| ------------------ | ---------------------------------------- | ------- | ----------- |
-| `offset?`          | `number`                                 | `—`     | —           |
-| `version?`         | `Ref<number>`                            | `—`     | —           |
-| `panelSize?`       | `Ref<{ width: number; height: number }>` | `—`     | —           |
-| `adaptive?`        | `MaybeRefOrGetter<boolean>`              | `—`     | —           |
-| `viewportPadding?` | `number`                                 | `—`     | —           |
-
-#### `DismissOptions`
-
-| Field       | Type                         | Default | Description |
-| ----------- | ---------------------------- | ------- | ----------- |
-| `active`    | `Ref<boolean>`               | `—`     | —           |
-| `onDismiss` | `() => void`                 | `—`     | —           |
-| `ignore?`   | `Ref<HTMLElement \| null>[]` | `—`     | —           |
 
 #### `ImperativeHandle`
 
@@ -386,5 +537,5 @@ HTMLElement | string | null | undefined;
 #### `ZLayer`
 
 ```ts
-'base' | 'floating' | 'modal' | 'feedback';
+keyof typeof Z_LAYER_BASE
 ```

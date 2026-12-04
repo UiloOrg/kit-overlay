@@ -1,3 +1,4 @@
+import { Z_LAYER_BASE, Z_LAYER_SIZE } from '@uilo/kit-tokens';
 import {
   getCurrentScope,
   onScopeDispose,
@@ -8,23 +9,17 @@ import {
   type MaybeRefOrGetter,
 } from 'vue';
 
+export { Z_LAYER_BASE, Z_LAYER_SIZE };
+
 /** 四层层级；同层内按 1 递增，溢出到下一段前需显式处理。 */
-export type ZLayer = 'base' | 'floating' | 'modal' | 'feedback';
+export type ZLayer = keyof typeof Z_LAYER_BASE;
 
-/** 各层起始值，与 `--uilo-z-*` token 保持一致。 */
-export const Z_LAYER_BASE = {
-  base: 1000,
-  floating: 2000,
-  modal: 3000,
-  feedback: 4000,
-} as const;
-
-/** 各层结束值（含）。 */
+/** 各层结束值（含）；实际分配会优先使用运行时 token 值。 */
 export const Z_LAYER_MAX = {
-  base: 1999,
-  floating: 2999,
-  modal: 3999,
-  feedback: 4999,
+  base: Z_LAYER_BASE.base + Z_LAYER_SIZE - 1,
+  floating: Z_LAYER_BASE.floating + Z_LAYER_SIZE - 1,
+  modal: Z_LAYER_BASE.modal + Z_LAYER_SIZE - 1,
+  feedback: Z_LAYER_BASE.feedback + Z_LAYER_SIZE - 1,
 } as const;
 
 const allocated: Record<ZLayer, Set<number>> = {
@@ -34,13 +29,28 @@ const allocated: Record<ZLayer, Set<number>> = {
   feedback: new Set(),
 };
 
+/** 读取运行时 token；未加载样式或非浏览器环境返回 undefined，由生成常量兜底。 */
+const readCssInteger = (property: string): number | undefined => {
+  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return undefined;
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(property);
+  const value = Number.parseInt(raw, 10);
+  return Number.isInteger(value) ? value : undefined;
+};
+
+const resolveLayerBase = (layer: ZLayer): number =>
+  readCssInteger(`--uilo-z-${layer}`) ?? Z_LAYER_BASE[layer];
+
+const resolveLayerSize = (): number => readCssInteger('--uilo-z-layer-size') ?? Z_LAYER_SIZE;
+
 /** 在当前层内取一个未占用的 z-index；同层从层起始值开始按 1 递增。 */
 export const acquireZIndex = (layer: ZLayer): number => {
   const values = allocated[layer];
-  let value = Z_LAYER_BASE[layer];
-  while (values.has(value) && value <= Z_LAYER_MAX[layer]) value += 1;
-  if (value > Z_LAYER_MAX[layer]) {
-    throw new Error(`z-index 层 ${layer} 已耗尽：${Z_LAYER_BASE[layer]}-${Z_LAYER_MAX[layer]}`);
+  const base = resolveLayerBase(layer);
+  const max = base + resolveLayerSize() - 1;
+  let value = base;
+  while (values.has(value) && value <= max) value += 1;
+  if (value > max) {
+    throw new Error(`z-index 层 ${layer} 已耗尽：${base}-${max}`);
   }
   values.add(value);
   return value;
