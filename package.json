@@ -30,19 +30,19 @@
     "vue": "^3.5.0"
   },
   "devDependencies": {
-    "@uilo/cli-config": "^0.1.1",
+    "@uilo/cli-config": "^0.1.2",
+    "@uilo/cli-rules": "^0.1.0",
     "@uilo/lint-config": "^0.1.1",
     "@vitejs/plugin-vue": "^5.2.1",
+    "@vitest/browser": "2.1.9",
     "eslint": "^9.17.0",
+    "playwright": "^1.65.1",
     "prettier": "^3.4.2",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "vitest": "^2.1.8",
     "vue": "3.5.13",
-    "vue-tsc": "^2.2.0",
-    "@vitest/browser": "2.1.9",
-    "playwright": "^1.65.1",
-    "@uilo/cli-rules": "^0.1.0"
+    "vue-tsc": "^2.2.0"
   },
   "engines": {
     "node": ">=24"
@@ -63,7 +63,7 @@
     }
   },
   "dependencies": {
-    "@uilo/kit-tokens": "^0.1.1",
-    "@uilo/kit-style": "^0.1.0"
+    "@uilo/kit-style": "^0.1.0",
+    "@uilo/kit-tokens": "^0.1.1"
   }
 }

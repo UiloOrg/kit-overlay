@@ -70,9 +70,9 @@ useDismiss({
 .overlay-demo__panel {
   display: grid;
   gap: var(--uilo-space-2);
-  width: 240px;
+  width: var(--uilo-size-240);
   padding: var(--uilo-space-3);
-  border: 1px solid var(--uilo-color-border-subtle);
+  border: var(--uilo-size-1) solid var(--uilo-color-border-subtle);
   border-radius: var(--uilo-radius-md);
   background: var(--uilo-color-bg-surface);
   box-shadow: var(--uilo-shadow-md);
