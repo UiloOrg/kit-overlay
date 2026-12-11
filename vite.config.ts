@@ -1,3 +1,3 @@
-import { defineComponentConfig } from '@uilo/cli-config';
+import { defineComponentConfig } from '@uilo/config';
 
 export default defineComponentConfig();
