@@ -13,10 +13,10 @@ English | [简体中文](https://github.com/UiloOrg/kit-overlay/blob/main/README
 
 Overlay positioning and close behavior.
 
-- Category：Functions
-- Since：0.1.1
-- Repository：[UiloOrg/kit-overlay](https://github.com/UiloOrg/kit-overlay)
-- Documentation：[uilo.dev/components/kit-overlay](https://uilo.dev/components/kit-overlay)
+- Category: Functions
+- Since: 0.1.3
+- Repository: [UiloOrg/kit-overlay](https://github.com/UiloOrg/kit-overlay)
+- Documentation: [uiloorg.github.io/kit/components/kit-overlay](https://uiloorg.github.io/kit/components/kit-overlay)
 
 ## Install
 
