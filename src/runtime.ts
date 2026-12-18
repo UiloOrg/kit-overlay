@@ -299,6 +299,8 @@ export const openImperative = <P extends object>(
   options: OpenImperativeOptions<P>,
 ): ImperativeHandle<P> => {
   if (typeof document === 'undefined') {
+    // Chromium 浏览器测试环境无法重定义 document 全局，SSR 守卫仅在无 DOM 环境执行。
+    /* c8 ignore start */
     return {
       root: null,
       update: () => undefined,
@@ -306,6 +308,7 @@ export const openImperative = <P extends object>(
       destroy: () => undefined,
     };
   }
+  /* c8 ignore stop */
   const controller = createImperative(options);
   controller.show({ onClose: options.onClose });
   return {

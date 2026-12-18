@@ -1,4 +1,4 @@
-import { effectScope } from 'vue';
+import { effectScope, nextTick, ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -68,5 +68,23 @@ describe('z-index manager', () => {
     expect(value.value).toBe(3000);
     scope.stop();
     expect(acquireZIndex('modal')).toBe(3000);
+  });
+
+  it('useZIndex 随 active 切换释放并重新分配层级', async () => {
+    stubZTokens();
+    const scope = effectScope();
+    const active = ref(true);
+    const value = scope.run(() => useZIndex('floating', active))!;
+    expect(value.value).toBe(2000);
+
+    active.value = false;
+    await nextTick();
+    expect(value.value).toBeUndefined();
+    expect(acquireZIndex('floating')).toBe(2000);
+
+    active.value = true;
+    await nextTick();
+    expect(value.value).toBe(2001);
+    scope.stop();
   });
 });

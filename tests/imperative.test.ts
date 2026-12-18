@@ -1,4 +1,5 @@
-import { defineComponent, h, nextTick } from 'vue';
+import { mount } from '@vue/test-utils';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createImperative, openImperative, type ImperativeHandle } from '../src';
@@ -100,6 +101,45 @@ describe('openImperative', () => {
     handle.destroy();
     expect(() => handle?.close()).not.toThrow();
   });
+
+  it('container 为选择器时使用匹配元素，缺失时回退 body，并暴露根节点', async () => {
+    const target = document.createElement('div');
+    target.id = 'imperative-selector-target';
+    document.body.appendChild(target);
+
+    handle = openImperative({
+      component: Stub,
+      props: { label: '选择器' },
+      container: '#imperative-selector-target',
+      closeTimeout: 0,
+    });
+    await nextTick();
+    expect(target.querySelector('.stub-label')?.textContent).toBe('选择器');
+    expect(handle.root).toBe(target.firstElementChild);
+
+    handle.destroy();
+    expect(handle.root).toBeNull();
+
+    handle = openImperative({
+      component: Stub,
+      props: { label: '回退' },
+      container: '#missing-imperative-selector',
+      closeTimeout: 0,
+    });
+    await nextTick();
+    expect(document.body.querySelector('.stub-label')?.textContent).toBe('回退');
+  });
+
+  it('dischargeEvent 为 null 时关闭后直接卸载，不等待离场事件', async () => {
+    handle = openImperative({ component: Stub, dischargeEvent: null });
+    await nextTick();
+    expect(document.querySelector('.stub')).not.toBeNull();
+
+    handle.close();
+    await nextTick();
+    await nextTick();
+    expect(document.querySelector('.stub')).toBeNull();
+  });
 });
 
 describe('createImperative 控制器', () => {
@@ -131,6 +171,24 @@ describe('createImperative 控制器', () => {
     await flush();
     expect(second).toHaveBeenCalled();
     controller.destroy();
+  });
+
+  it('暴露挂载根节点并在销毁后清空', async () => {
+    const controller = createImperative<{ label: string }>({ component: Stub, closeTimeout: 0 });
+    expect(controller.root).toBeNull();
+    expect(controller.mounted).toBe(false);
+
+    controller.show();
+    await nextTick();
+    expect(controller.root).toBeInstanceOf(HTMLElement);
+    expect(controller.root?.isConnected).toBe(true);
+    expect(controller.mounted).toBe(true);
+    expect(controller.visible).toBe(true);
+
+    controller.destroy();
+    expect(controller.root).toBeNull();
+    expect(controller.mounted).toBe(false);
+    expect(controller.visible).toBe(false);
   });
 });
 
@@ -177,5 +235,24 @@ describe('useScrollLock', () => {
     await nextTick();
     expect(document.body.style.overflow).toBe('');
     scope.stop();
+  });
+
+  it('组件卸载时释放尚未解除的滚动锁', async () => {
+    const { useScrollLock } = await import('../src');
+    const Locked = defineComponent({
+      setup() {
+        useScrollLock(ref(true));
+        return () => h('div');
+      },
+    });
+    const wrapper = mount(Locked, { attachTo: document.body });
+    try {
+      expect(document.documentElement.style.overflow).toBe('hidden');
+      expect(document.body.style.overflow).toBe('hidden');
+    } finally {
+      wrapper.unmount();
+    }
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.body.style.overflow).toBe('');
   });
 });

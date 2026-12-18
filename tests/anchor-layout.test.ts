@@ -12,6 +12,7 @@ const Host = defineComponent({
     panelHeight: { type: Number, default: 120 },
     triggerLeft: { type: Number, default: 100 },
     triggerTop: { type: Number, default: 100 },
+    adaptive: { type: Boolean, default: true },
   },
   setup(props) {
     const triggerEl = ref<HTMLElement | null>(null);
@@ -19,6 +20,7 @@ const Host = defineComponent({
     const layout = useAnchorLayout(triggerEl, () => props.placement, {
       panelSize,
       flip: () => props.flip,
+      adaptive: () => props.adaptive,
       arrow: true,
     });
     return () =>
@@ -110,6 +112,182 @@ describe('useAnchorLayout 翻转', () => {
 
   it('space 策略在两侧都放不下时翻到空间更大的一侧', async () => {
     const { side } = await mountHost({ ...nearViewportEdge(), flip: 'space' });
+    expect(side).toBe('bottom');
+  });
+
+  it('水平方向 start 对齐按触发元素顶部定位', async () => {
+    const { panel, side } = await mountHost({
+      placement: 'left-start',
+      triggerLeft: 200,
+      triggerTop: 100,
+      panelWidth: 120,
+      panelHeight: 80,
+    });
+    expect(side).toBe('left');
+    expect(panel.style.left).toBe('192px');
+    expect(panel.style.top).toBe('100px');
+    expect(panel.style.transform).toBe('translateX(-100%)');
+  });
+
+  it('水平方向 end 对齐按触发元素底部定位', async () => {
+    const { panel, side } = await mountHost({
+      placement: 'right-end',
+      triggerLeft: 60,
+      triggerTop: 100,
+      panelWidth: 120,
+      panelHeight: 80,
+    });
+    expect(side).toBe('right');
+    expect(panel.style.left).toBe('148px');
+    expect(panel.style.top).toBe('40px');
+  });
+});
+
+describe('useAnchorLayout 降级定位', () => {
+  it.each([
+    ['top', '100px', '92px', 'translateY(-100%)'],
+    ['left', '92px', '100px', 'translateX(-100%)'],
+    ['right', '188px', '100px', ''],
+    ['bottom', '100px', '128px', ''],
+  ] as const)(
+    '面板尺寸缺失时 %s 使用回退定位',
+    async (placement, left, top, transform) => {
+      const { panel, side } = await mountHost({
+        placement,
+        panelWidth: 0,
+        panelHeight: 0,
+      });
+      expect(side).toBe(placement);
+      expect(panel.style.left).toBe(left);
+      expect(panel.style.top).toBe(top);
+      expect(panel.style.transform).toBe(transform);
+    },
+  );
+
+  it('adaptive=false 时不翻转而保持指定方向', async () => {
+    const { panel, arrow, side } = await mountHost({
+      placement: 'top',
+      adaptive: false,
+      triggerTop: 20,
+    });
+    expect(side).toBe('top');
+    expect(panel.style.transform).toBe('translateY(-100%)');
+    expect(arrow).toBe('');
+  });
+});
+
+describe('useAnchorLayout 边缘翻转分支', () => {
+  it('bottom 溢出且上方可容纳时翻到 top', async () => {
+    const { panel, side } = await mountHost({
+      placement: 'bottom',
+      triggerTop: window.innerHeight - 40,
+      panelWidth: 160,
+      panelHeight: 120,
+    });
+    expect(side).toBe('top');
+    expect(panel.style.transform).toBe('translateY(-100%)');
+  });
+
+  it('bottom 溢出且上方也放不下时保持 bottom', async () => {
+    const { side } = await mountHost({
+      placement: 'bottom',
+      triggerTop: 20,
+      panelWidth: 160,
+      panelHeight: window.innerHeight - 20,
+    });
+    expect(side).toBe('bottom');
+  });
+
+  it('right 溢出且左侧可容纳时翻到 left', async () => {
+    const { side } = await mountHost({
+      placement: 'right',
+      triggerLeft: window.innerWidth - 40,
+      triggerTop: 100,
+      panelWidth: 80,
+      panelHeight: 80,
+    });
+    expect(side).toBe('left');
+  });
+
+  it('right 溢出且左侧也放不下时保持 right', async () => {
+    const { side } = await mountHost({
+      placement: 'right',
+      triggerLeft: 60,
+      triggerTop: 100,
+      panelWidth: window.innerWidth,
+      panelHeight: 80,
+    });
+    expect(side).toBe('right');
+  });
+
+  it('left 溢出且右侧可容纳时翻到 right', async () => {
+    const { side } = await mountHost({
+      placement: 'left',
+      triggerLeft: 10,
+      triggerTop: 100,
+      panelWidth: 80,
+      panelHeight: 80,
+    });
+    expect(side).toBe('right');
+  });
+
+  it('left 溢出且右侧也放不下时保持 left', async () => {
+    const { side } = await mountHost({
+      placement: 'left',
+      triggerLeft: 10,
+      triggerTop: 100,
+      panelWidth: window.innerWidth,
+      panelHeight: 80,
+    });
+    expect(side).toBe('left');
+  });
+});
+
+describe('useAnchorLayout space 策略各方向', () => {
+  it('bottom 空间不足时翻到 top', async () => {
+    const { side } = await mountHost({
+      placement: 'bottom',
+      flip: 'space',
+      triggerTop: window.innerHeight - 40,
+      panelWidth: 160,
+      panelHeight: 120,
+    });
+    expect(side).toBe('top');
+  });
+
+  it('left 空间不足时翻到 right', async () => {
+    const { side } = await mountHost({
+      placement: 'left',
+      flip: 'space',
+      triggerLeft: 10,
+      triggerTop: 100,
+      panelWidth: 160,
+      panelHeight: 120,
+    });
+    expect(side).toBe('right');
+  });
+
+  it('right 空间不足时翻到 left', async () => {
+    const { side } = await mountHost({
+      placement: 'right',
+      flip: 'space',
+      triggerLeft: window.innerWidth - 40,
+      triggerTop: 100,
+      panelWidth: 160,
+      panelHeight: 120,
+    });
+    expect(side).toBe('left');
+  });
+
+  it('当前侧空间充足时保持原方向', async () => {
+    const { side } = await mountHost({
+      placement: 'bottom',
+      flip: 'space',
+      triggerLeft: 100,
+      triggerTop: 100,
+      panelWidth: 160,
+      panelHeight: 120,
+    });
     expect(side).toBe('bottom');
   });
 });
