@@ -22,7 +22,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "ci": "uilo-ci",
-    "test:rules": "uilo-rules index --write && uilo-rules validate && uilo-rules check-rules && uilo-rules index --check",
+    "test:rules": "uilo-rules check",
     "prepare": "simple-git-hooks",
     "changelog": "pnpm changelog:en && pnpm changelog:zh",
     "changelog:en": "conventional-changelog -p conventionalcommits -r 0 -o CHANGELOG.md",
@@ -33,6 +33,10 @@
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@uilo/cli-ci": "^0.1.0",
+    "@uilo/cli-publish": "^0.1.2",
+    "@uilo/cli-rules": "^0.3.0",
+    "@uilo/config": "^0.2.20",
     "@vitejs/plugin-vue": "^5.2.1",
     "@vitest/browser": "2.1.9",
     "conventional-changelog": "^8.1.3",
@@ -43,11 +47,7 @@
     "vite": "^6.0.5",
     "vitest": "^2.1.8",
     "vue": "3.5.13",
-    "vue-tsc": "^2.2.0",
-    "@uilo/cli-publish": "^0.1.2",
-    "@uilo/config": "^0.2.12",
-    "@uilo/cli-rules": "^0.2.0",
-    "@uilo/cli-ci": "^0.1.0"
+    "vue-tsc": "^2.2.0"
   },
   "engines": {
     "node": ">=24"
