@@ -9,8 +9,6 @@
 
 English | [简体中文](https://github.com/UiloOrg/kit-overlay/blob/main/README.zh-CN.md)
 
-> Auto-generated. Edit `content/zh-CN.md` in this package, then run `pnpm docs:gen`.
-
 Overlay positioning and close behavior.
 
 - Category: Functions

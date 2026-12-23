@@ -9,8 +9,6 @@
 
 [English](https://github.com/UiloOrg/kit-overlay/blob/main/README.md) | 简体中文
 
-> 自动生成，请修改包内 `content/zh-CN.md` 后运行 `pnpm docs:gen`。
-
 命令式组件调用与浮层基础能力。
 
 - 分类：函数
