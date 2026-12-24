@@ -22,7 +22,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "ci": "uilo-ci",
-    "test:rules": "uilo-rules check",
+    "test:rules": "uilo-agents-md check",
     "prepare": "simple-git-hooks",
     "changelog": "pnpm changelog:en && pnpm changelog:zh",
     "changelog:en": "conventional-changelog -p conventionalcommits -r 0 -o CHANGELOG.md",
@@ -35,7 +35,7 @@
   "devDependencies": {
     "@uilo/cli-ci": "^0.1.0",
     "@uilo/cli-publish": "^0.1.2",
-    "@uilo/cli-rules": "^0.3.0",
+    "@uilo/cli-agents-md": "^0.4.3",
     "@uilo/config": "^0.2.20",
     "@vitejs/plugin-vue": "^5.2.1",
     "@vitest/browser": "2.1.9",
