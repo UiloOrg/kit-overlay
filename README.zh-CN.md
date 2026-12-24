@@ -12,7 +12,6 @@
 命令式组件调用与浮层基础能力。
 
 - 分类：函数
-- 起始版本：0.1.3
 - 仓库：[UiloOrg/kit-overlay](https://github.com/UiloOrg/kit-overlay)
 - 文档：[uiloorg.github.io/kit/zh-CN/components/kit-overlay](https://uiloorg.github.io/kit/zh-CN/components/kit-overlay)
 

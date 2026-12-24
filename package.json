@@ -1,6 +1,6 @@
 {
   "name": "@uilo/kit-overlay",
-  "version": "0.1.3",
+  "version": "1.0.0",
   "description": "Uilo 命令式组件调用与浮层基础能力",
   "type": "module",
   "main": "./dist/index.js",
@@ -33,10 +33,10 @@
     "vue": "^3.5.0"
   },
   "devDependencies": {
-    "@uilo/cli-ci": "^0.1.0",
+    "@uilo/cli-ci": "^1.0.0",
     "@uilo/cli-publish": "^0.1.2",
-    "@uilo/cli-agents-md": "^0.4.3",
-    "@uilo/config": "^0.2.20",
+    "@uilo/cli-agents-md": "^1.0.0",
+    "@uilo/config": "^1.0.0",
     "@vitejs/plugin-vue": "^5.2.1",
     "@vitest/browser": "2.1.9",
     "conventional-changelog": "^8.1.3",
@@ -59,10 +59,11 @@
     "url": "https://github.com/UiloOrg/kit-overlay.git"
   },
   "publishConfig": {
-    "access": "restricted"
+    "access": "public"
   },
   "dependencies": {
-    "@uilo/kit-style": "^0.1.2",
-    "@uilo/kit-tokens": "^0.1.4"
-  }
+    "@uilo/kit-style": "^1.0.0",
+    "@uilo/kit-tokens": "^1.0.0"
+  },
+  "license": "MIT"
 }
