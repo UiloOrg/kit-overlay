@@ -1,7 +1,7 @@
 {
   "name": "@uilo/kit-overlay",
   "version": "1.0.0",
-  "description": "Uilo 命令式组件调用与浮层基础能力",
+  "description": "Uilo imperative component invocation and overlay foundations",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

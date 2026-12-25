@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/uilo-kit-lockup-dark.svg" />
-    <img src="./assets/uilo-kit-lockup.svg" alt="Uilo Kit" width="168" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://uiloorg.github.io/kit/brand/uilo-kit-lockup-dark.svg" />
+    <img src="https://uiloorg.github.io/kit/brand/uilo-kit-lockup.svg" alt="Uilo Kit" width="168" />
   </picture>
 </p>
 
@@ -188,7 +188,7 @@ setDefaultOverlayContainer(target: OverlayTarget): void
 | --------- | --------------- | ------- | ----------- |
 | `target`  | `OverlayTarget` | —       | —           |
 
-**Returns**：`void`
+**Returns**: `void`
 
 #### `getDefaultOverlayContainer`
 
@@ -196,7 +196,7 @@ setDefaultOverlayContainer(target: OverlayTarget): void
 getDefaultOverlayContainer(): OverlayTarget
 ```
 
-**Returns**：`OverlayTarget`
+**Returns**: `OverlayTarget`
 
 #### `resolveOverlayContainer`
 
@@ -209,7 +209,7 @@ resolveOverlayContainer(kind: string, target?: OverlayTarget): HTMLElement | str
 | `kind`    | `string`        | —       | —           |
 | `target?` | `OverlayTarget` | —       | —           |
 
-**Returns**：`HTMLElement | string`
+**Returns**: `HTMLElement | string`
 
 #### `useOverlayContainer`
 
@@ -224,7 +224,7 @@ Reactive overlay target that re-resolves after its container is recycled.
 | `kind`    | `string`                          | —       | —           |
 | `target?` | `MaybeRefOrGetter<OverlayTarget>` | —       | —           |
 
-**Returns**：`ComputedRef<HTMLElement | string>`
+**Returns**: `ComputedRef<HTMLElement | string>`
 
 #### `getOverlayContainer`
 
@@ -237,7 +237,7 @@ getOverlayContainer(kind: string, target?: OverlayTarget): HTMLElement | null
 | `kind`    | `string`        | —       | —           |
 | `target?` | `OverlayTarget` | —       | —           |
 
-**Returns**：`HTMLElement | null`
+**Returns**: `HTMLElement | null`
 
 #### `releaseOverlayContainer`
 
@@ -249,7 +249,7 @@ releaseOverlayContainer(kind: string): void
 | --------- | -------- | ------- | ----------- |
 | `kind`    | `string` | —       | —           |
 
-**Returns**：`void`
+**Returns**: `void`
 
 #### `getOverlayRoot`
 
@@ -257,7 +257,7 @@ releaseOverlayContainer(kind: string): void
 getOverlayRoot(): HTMLElement | null
 ```
 
-**Returns**：`HTMLElement | null`
+**Returns**: `HTMLElement | null`
 
 ### Type definitions
 
