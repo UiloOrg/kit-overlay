@@ -1,9 +1,13 @@
-## 0.1.1 (2026-12-09)
+## [1.0.1](https://github.com/UiloOrg/kit-overlay/compare/v1.0.0...v1.0.1) (2026-12-28)
+
+## [1.0.0](https://github.com/UiloOrg/kit-overlay/compare/ca6bfcf998be7d55ab11cd2f2a8dd848b55aff29...v1.0.0) (2026-12-25)
 
 ### 新功能
 
 * **commons:** 更新 overlay 公共能力与配置 ([fb91cac](https://github.com/UiloOrg/kit-overlay/commit/fb91cacf1be2c685907bf948b3a883508f6136c2))
 * 从 kit 父仓独立出基础库 ([ca6bfcf](https://github.com/UiloOrg/kit-overlay/commit/ca6bfcf998be7d55ab11cd2f2a8dd848b55aff29))
+* 接入 conventional-changelog 双语更新日志 ([6c82081](https://github.com/UiloOrg/kit-overlay/commit/6c820812bab94f39c7c341fb922fad48766c004a))
+* 适配响应式单位、移动端交互与品牌资源 ([cc1b6a3](https://github.com/UiloOrg/kit-overlay/commit/cc1b6a39b9b8708ba0fea43f7d3166737304bd7c))
 
 ### 缺陷修复
 
