@@ -23,7 +23,6 @@
     "format:check": "prettier --check .",
     "ci": "uilo-ci",
     "test:rules": "uilo-agents-md check",
-    "prepare": "simple-git-hooks",
     "changelog": "pnpm changelog:en && pnpm changelog:zh",
     "changelog:en": "conventional-changelog -p conventionalcommits -r 0 -o CHANGELOG.md",
     "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md"

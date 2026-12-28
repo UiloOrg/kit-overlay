@@ -149,20 +149,17 @@ describe('useAnchorLayout 降级定位', () => {
     ['left', '92px', '100px', 'translateX(-100%)'],
     ['right', '188px', '100px', ''],
     ['bottom', '100px', '128px', ''],
-  ] as const)(
-    '面板尺寸缺失时 %s 使用回退定位',
-    async (placement, left, top, transform) => {
-      const { panel, side } = await mountHost({
-        placement,
-        panelWidth: 0,
-        panelHeight: 0,
-      });
-      expect(side).toBe(placement);
-      expect(panel.style.left).toBe(left);
-      expect(panel.style.top).toBe(top);
-      expect(panel.style.transform).toBe(transform);
-    },
-  );
+  ] as const)('面板尺寸缺失时 %s 使用回退定位', async (placement, left, top, transform) => {
+    const { panel, side } = await mountHost({
+      placement,
+      panelWidth: 0,
+      panelHeight: 0,
+    });
+    expect(side).toBe(placement);
+    expect(panel.style.left).toBe(left);
+    expect(panel.style.top).toBe(top);
+    expect(panel.style.transform).toBe(transform);
+  });
 
   it('adaptive=false 时不翻转而保持指定方向', async () => {
     const { panel, arrow, side } = await mountHost({

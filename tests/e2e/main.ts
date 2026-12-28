@@ -156,7 +156,10 @@ const assertAnchorCenterAndEdges = async (api: AnchorApi): Promise<void> => {
   const bottomEnd = await api.set({ placement: 'bottom-end' });
   assert(bottomEnd.style.left === '20px', 'anchor end');
   const topStart = await api.set({ placement: 'top-start', triggerTop: 400, arrow: true });
-  assert(topStart.style.transform === 'translateY(-100%)' && topStart.style.left === '100px', 'anchor top start');
+  assert(
+    topStart.style.transform === 'translateY(-100%)' && topStart.style.left === '100px',
+    'anchor top start',
+  );
   const topEnd = await api.set({ placement: 'top-end', triggerTop: 400 });
   assert(topEnd.style.transform === 'translateY(-100%)', 'anchor top end');
   const topCenter = await api.set({ placement: 'top', triggerTop: 400 });
@@ -165,17 +168,36 @@ const assertAnchorCenterAndEdges = async (api: AnchorApi): Promise<void> => {
 
 const assertAnchorSides = async (api: AnchorApi): Promise<void> => {
   const leftStart = await api.set({ placement: 'left-start', triggerLeft: 200, triggerTop: 100 });
-  assert(leftStart.style.transform === 'translateX(-100%)' && leftStart.style.left === '192px', 'anchor left start');
+  assert(
+    leftStart.style.transform === 'translateX(-100%)' && leftStart.style.left === '192px',
+    'anchor left start',
+  );
   assert(leftStart.style.top === '100px', 'anchor left top');
-  const leftCenter = await api.set({ placement: 'left', triggerLeft: 400, triggerTop: 300, panelHeight: 80 });
+  const leftCenter = await api.set({
+    placement: 'left',
+    triggerLeft: 400,
+    triggerTop: 300,
+    panelHeight: 80,
+  });
   assert(leftCenter.side === 'left', 'anchor left center');
   const leftEnd = await api.set({ placement: 'left-end', triggerTop: 100, panelHeight: 80 });
   assert(leftEnd.style.top === '40px', 'anchor left end');
   const rightStart = await api.set({ placement: 'right-start', triggerTop: 100, panelHeight: 80 });
   assert(rightStart.style.top === '100px', 'anchor right start');
-  const rightCenter = await api.set({ placement: 'right', triggerTop: 300, panelHeight: 80, arrow: true });
+  const rightCenter = await api.set({
+    placement: 'right',
+    triggerTop: 300,
+    panelHeight: 80,
+    arrow: true,
+  });
   assert(rightCenter.arrow !== undefined, 'anchor right arrow');
-  const rightEnd = await api.set({ placement: 'right-end', triggerLeft: 60, triggerTop: 100, panelWidth: 120, panelHeight: 80 });
+  const rightEnd = await api.set({
+    placement: 'right-end',
+    triggerLeft: 60,
+    triggerTop: 100,
+    panelWidth: 120,
+    panelHeight: 80,
+  });
   assert(rightEnd.style.top === '40px', 'anchor right end');
 };
 
@@ -188,49 +210,110 @@ const assertAnchorFallback = async (api: AnchorApi): Promise<void> => {
   ] as const;
   for (const [placement, leftValue, topValue, transform] of fallbackConfigs) {
     const fallback = await api.set({ placement, panelWidth: 0, panelHeight: 0 });
-    assert(fallback.style.left === leftValue && fallback.style.top === topValue, `fallback ${placement}`);
+    assert(
+      fallback.style.left === leftValue && fallback.style.top === topValue,
+      `fallback ${placement}`,
+    );
     assert((fallback.style.transform ?? '') === transform, `fallback transform ${placement}`);
   }
   const empty = await api.set({ hasTrigger: false });
   assert(empty.style.top === '0px' && empty.style.left === '0px', 'empty layout');
   const adaptiveOff = await api.set({ placement: 'top', adaptive: false, triggerTop: 20 });
-  assert(adaptiveOff.side === 'top' && adaptiveOff.style.transform === 'translateY(-100%)', 'adaptive false');
+  assert(
+    adaptiveOff.side === 'top' && adaptiveOff.style.transform === 'translateY(-100%)',
+    'adaptive false',
+  );
 };
 
 const assertAnchorFlip = async (api: AnchorApi): Promise<void> => {
-  const flipTopStay = await api.set({ placement: 'top', triggerTop: 20, panelHeight: window.innerHeight - 20 });
+  const flipTopStay = await api.set({
+    placement: 'top',
+    triggerTop: 20,
+    panelHeight: window.innerHeight - 20,
+  });
   assert(flipTopStay.side === 'top', 'overflow top stay');
   const flipTopToBottom = await api.set({ placement: 'top', triggerTop: 20, panelHeight: 80 });
   assert(flipTopToBottom.side === 'bottom', 'overflow top flip');
-  const flipBottomToTop = await api.set({ placement: 'bottom', triggerTop: window.innerHeight - 40, panelHeight: 120 });
+  const flipBottomToTop = await api.set({
+    placement: 'bottom',
+    triggerTop: window.innerHeight - 40,
+    panelHeight: 120,
+  });
   assert(flipBottomToTop.side === 'top', 'overflow bottom flip');
-  const flipBottomStay = await api.set({ placement: 'bottom', triggerTop: 20, panelHeight: window.innerHeight - 20 });
+  const flipBottomStay = await api.set({
+    placement: 'bottom',
+    triggerTop: 20,
+    panelHeight: window.innerHeight - 20,
+  });
   assert(flipBottomStay.side === 'bottom', 'overflow bottom stay');
   const flipLeftToRight = await api.set({ placement: 'left', triggerLeft: 10, panelWidth: 80 });
   assert(flipLeftToRight.side === 'right', 'overflow left flip');
-  const flipLeftStay = await api.set({ placement: 'left', triggerLeft: 10, panelWidth: window.innerWidth });
+  const flipLeftStay = await api.set({
+    placement: 'left',
+    triggerLeft: 10,
+    panelWidth: window.innerWidth,
+  });
   assert(flipLeftStay.side === 'left', 'overflow left stay');
-  const flipRightToLeft = await api.set({ placement: 'right', triggerLeft: window.innerWidth - 40, panelWidth: 80 });
+  const flipRightToLeft = await api.set({
+    placement: 'right',
+    triggerLeft: window.innerWidth - 40,
+    panelWidth: 80,
+  });
   assert(flipRightToLeft.side === 'left', 'overflow right flip');
-  const flipRightStay = await api.set({ placement: 'right', triggerLeft: 60, panelWidth: window.innerWidth });
+  const flipRightStay = await api.set({
+    placement: 'right',
+    triggerLeft: 60,
+    panelWidth: window.innerWidth,
+  });
   assert(flipRightStay.side === 'right', 'overflow right stay');
 };
 
 const assertAnchorSpace = async (api: AnchorApi): Promise<void> => {
-  const spaceTop = await api.set({ placement: 'top', flip: 'space', triggerTop: 20, panelHeight: window.innerHeight - 20 });
+  const spaceTop = await api.set({
+    placement: 'top',
+    flip: 'space',
+    triggerTop: 20,
+    panelHeight: window.innerHeight - 20,
+  });
   assert(spaceTop.side === 'bottom', 'space top');
-  const spaceBottom = await api.set({ placement: 'bottom', flip: 'space', triggerTop: window.innerHeight - 40, panelHeight: 120 });
+  const spaceBottom = await api.set({
+    placement: 'bottom',
+    flip: 'space',
+    triggerTop: window.innerHeight - 40,
+    panelHeight: 120,
+  });
   assert(spaceBottom.side === 'top', 'space bottom');
-  const spaceLeft = await api.set({ placement: 'left', flip: 'space', triggerLeft: 10, panelWidth: 120 });
+  const spaceLeft = await api.set({
+    placement: 'left',
+    flip: 'space',
+    triggerLeft: 10,
+    panelWidth: 120,
+  });
   assert(spaceLeft.side === 'right', 'space left');
-  const spaceRight = await api.set({ placement: 'right', flip: 'space', triggerLeft: window.innerWidth - 40, panelWidth: 120 });
+  const spaceRight = await api.set({
+    placement: 'right',
+    flip: 'space',
+    triggerLeft: window.innerWidth - 40,
+    panelWidth: 120,
+  });
   assert(spaceRight.side === 'left', 'space right');
-  const spaceStay = await api.set({ placement: 'bottom', flip: 'space', triggerTop: 100, panelHeight: 120 });
+  const spaceStay = await api.set({
+    placement: 'bottom',
+    flip: 'space',
+    triggerTop: 100,
+    panelHeight: 120,
+  });
   assert(spaceStay.side === 'bottom', 'space stay');
 };
 
 const assertAnchorOffset = async (api: AnchorApi): Promise<void> => {
-  const customOffset = await api.set({ placement: 'bottom', panelHeight: 0, panelWidth: 0, offset: 20, padding: 4 });
+  const customOffset = await api.set({
+    placement: 'bottom',
+    panelHeight: 0,
+    panelWidth: 0,
+    offset: 20,
+    padding: 4,
+  });
   assert(customOffset.style.top === '140px', 'custom offset');
 };
 
@@ -414,7 +497,10 @@ const assertZIndexAllocator = (): number => {
   const modal = acquireZIndex('modal');
   const feedback = acquireZIndex('feedback');
   const feedback2 = acquireZIndex('feedback');
-  assert(floating === 2000 && modal === 3000 && feedback === 4000 && feedback2 === 4001, 'z layers');
+  assert(
+    floating === 2000 && modal === 3000 && feedback === 4000 && feedback2 === 4001,
+    'z layers',
+  );
   return base;
 };
 
@@ -514,7 +600,12 @@ const StubNoProps = defineComponent({
 });
 
 const assertImperativeBasic = async (target: HTMLElement): Promise<void> => {
-  const handle = openImperative({ component: Stub, props: { label: 'one' }, container: target, closeTimeout: 0 });
+  const handle = openImperative({
+    component: Stub,
+    props: { label: 'one' },
+    container: target,
+    closeTimeout: 0,
+  });
   await nextTick();
   assert(target.querySelector('.ov-label')?.textContent === 'one', 'imperative mount');
   handle.update({ label: 'two' });
@@ -534,7 +625,10 @@ const assertImperativeSelector = async (target: HTMLElement): Promise<void> => {
     props: { label: 'selector' },
     container: '#ov-imperative-target',
     closeTimeout: 0,
-    events: { 'update:open': (value: boolean) => updateEvents.push(value), closed: () => closeEvents.push(1) },
+    events: {
+      'update:open': (value: boolean) => updateEvents.push(value),
+      closed: () => closeEvents.push(1),
+    },
   });
   await nextTick();
   assert(target.querySelector('.ov-label')?.textContent === 'selector', 'imperative selector');
@@ -550,7 +644,10 @@ const assertImperativeSelector = async (target: HTMLElement): Promise<void> => {
     closeTimeout: 0,
   });
   await nextTick();
-  assert(document.querySelector('.ov-label')?.textContent === 'body-fallback', 'imperative body fallback');
+  assert(
+    document.querySelector('.ov-label')?.textContent === 'body-fallback',
+    'imperative body fallback',
+  );
   missingSelector.destroy();
 };
 
@@ -592,7 +689,10 @@ const assertImperativeNoProps = async (): Promise<void> => {
   controller.show({ slots: { default: () => h('span', 'slot') } });
   await nextTick();
   controller.destroy();
-  assert(controller.root === null && !controller.mounted && !controller.visible, 'imperative destroy');
+  assert(
+    controller.root === null && !controller.mounted && !controller.visible,
+    'imperative destroy',
+  );
 };
 
 const assertImperativeRetained = async (): Promise<void> => {
@@ -604,17 +704,26 @@ const assertImperativeRetained = async (): Promise<void> => {
     closeTimeout: 0,
     props: { label: 'base' },
   });
-  assert(controller.root === null && !controller.mounted && !controller.visible, 'controller initial');
+  assert(
+    controller.root === null && !controller.mounted && !controller.visible,
+    'controller initial',
+  );
   controller.show({ props: { label: 'first' }, events: { closed: () => firstClosed.push(1) } });
   await nextTick();
   assert(document.querySelector('.ov-label')?.textContent === 'first', 'controller first');
-  assert(controller.root instanceof HTMLElement && controller.mounted && controller.visible, 'controller mounted');
+  assert(
+    controller.root instanceof HTMLElement && controller.mounted && controller.visible,
+    'controller mounted',
+  );
   controller.update({ label: 'updated' });
   await nextTick();
   assert(document.querySelector('.ov-label')?.textContent === 'updated', 'controller update');
   controller.close();
   await wait(30);
-  assert(controller.mounted && !controller.visible && firstClosed.length === 0, 'controller hidden retained');
+  assert(
+    controller.mounted && !controller.visible && firstClosed.length === 0,
+    'controller hidden retained',
+  );
   controller.close();
   controller.show({ props: { label: 'second' }, events: { closed: () => secondClosed.push(1) } });
   await nextTick();
@@ -673,7 +782,10 @@ const assertContainerRootScoped = async (): Promise<HTMLElement> => {
   assert(root?.classList.contains('uilo-overlay-root'), 'overlay root');
   const dialog = getOverlayContainer('dialog') as HTMLElement;
   assert(dialog.className.includes('uilo-overlay-container--dialog'), 'overlay container class');
-  assert(dialog.parentElement === root && dialog.dataset.uiloOverlay === 'dialog', 'overlay container parent');
+  assert(
+    dialog.parentElement === root && dialog.dataset.uiloOverlay === 'dialog',
+    'overlay container parent',
+  );
   assert(getOverlayContainer('dialog') === dialog, 'overlay reuse');
   const toast = getOverlayContainer('toast') as HTMLElement;
   assert(toast !== dialog, 'overlay distinct');
@@ -694,10 +806,18 @@ const assertContainerRootScoped = async (): Promise<HTMLElement> => {
 };
 
 const assertContainerResolution = async (directTarget: HTMLElement): Promise<void> => {
-  assert(resolveOverlayContainer('popover', directTarget) === directTarget, 'overlay direct element');
-  assert(resolveOverlayContainer('popover', '#ov-direct-target') === directTarget, 'overlay direct selector');
   assert(
-    resolveOverlayContainer('popover', '#ov-missing-selector').className.includes('uilo-overlay-container--popover'),
+    resolveOverlayContainer('popover', directTarget) === directTarget,
+    'overlay direct element',
+  );
+  assert(
+    resolveOverlayContainer('popover', '#ov-direct-target') === directTarget,
+    'overlay direct selector',
+  );
+  assert(
+    resolveOverlayContainer('popover', '#ov-missing-selector').className.includes(
+      'uilo-overlay-container--popover',
+    ),
     'overlay fallback root',
   );
   const scopedDirect = makeScoped(() => useOverlayContainer('computed-direct', () => directTarget));
@@ -720,13 +840,19 @@ const assertContainerDefaults = (directTarget: HTMLElement): HTMLElement => {
   const moving = getOverlayContainer('moving') as HTMLElement;
   setDefaultOverlayContainer(directTarget);
   assert(getDefaultOverlayContainer() === directTarget, 'overlay default element');
-  assert(getOverlayRoot() === directTarget && moving.parentElement === directTarget, 'overlay moved containers');
+  assert(
+    getOverlayRoot() === directTarget && moving.parentElement === directTarget,
+    'overlay moved containers',
+  );
   setDefaultOverlayContainer(directTarget);
   assert(getOverlayRoot() === directTarget, 'overlay configured reuse');
   setDefaultOverlayContainer('#ov-direct-target');
   assert(getOverlayRoot() === directTarget, 'overlay default selector');
   setDefaultOverlayContainer('#ov-missing-target');
-  assert(getDefaultOverlayContainer() === '#ov-missing-target', 'overlay default missing retains value');
+  assert(
+    getDefaultOverlayContainer() === '#ov-missing-target',
+    'overlay default missing retains value',
+  );
   const missingRoot = getOverlayRoot() as HTMLElement;
   assert(missingRoot?.classList.contains('uilo-overlay-root'), 'overlay fallback auto root');
   setDefaultOverlayContainer(null);
