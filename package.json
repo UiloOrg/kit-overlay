@@ -25,7 +25,9 @@
     "test:rules": "uilo-agents-md check",
     "changelog": "pnpm changelog:en && pnpm changelog:zh",
     "changelog:en": "conventional-changelog -p conventionalcommits -r 0 -o CHANGELOG.md",
-    "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md"
+    "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md",
+    "prepack": "pnpm run build",
+    "prepublishOnly": "pnpm test"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
