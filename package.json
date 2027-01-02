@@ -27,7 +27,8 @@
     "changelog:en": "conventional-changelog -p conventionalcommits -r 0 -o CHANGELOG.md",
     "changelog:zh": "conventional-changelog -p conventionalcommits -r 0 -n changelog.zh-CN.config.mjs -o CHANGELOG.zh-CN.md",
     "prepack": "pnpm run build",
-    "prepublishOnly": "pnpm test"
+    "prepublishOnly": "uilo-release prepublish-guard",
+    "prepare": "simple-git-hooks"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
@@ -47,7 +48,9 @@
     "vitest": "^2.1.8",
     "vue": "3.5.13",
     "vue-tsc": "^2.2.0",
-    "@vue/test-utils": "^2.4.6"
+    "@vue/test-utils": "^2.4.6",
+    "simple-git-hooks": "^2.11.1",
+    "@uilo/cli-publish": "^1.0.0"
   },
   "engines": {
     "node": ">=24"
@@ -65,5 +68,8 @@
     "@uilo/kit-style": "^1.0.0",
     "@uilo/kit-tokens": "^1.0.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "simple-git-hooks": {
+    "pre-push": "pnpm run ci"
+  }
 }
